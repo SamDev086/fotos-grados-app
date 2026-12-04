@@ -366,5 +366,9 @@ let tt; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.rem
 
 /* ---------- boot ---------- */
 if (sess.get('ok') && st.pin) { openApp(); sync(); } else showScreen('lock');
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const had = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded && !sheetOpen) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(r => r.update()).catch(()=>{});
+}
 })();
