@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 <script>try{var t=localStorage.getItem("fg_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -250,6 +250,16 @@
       <div class="stepper"><button data-s="grup" data-d="-1" aria-label="Quitar grupal"><svg class="ic" width="20" height="20"><use href="#i-minus"/></svg></button><output id="shGrup">0</output><button data-s="grup" data-d="1" aria-label="Sumar grupal"><svg class="ic" width="20" height="20"><use href="#i-plus"/></svg></button></div>
     </div>
 
+    <div class="tipos-w">
+      <p class="m-k">Tipo de foto</p>
+      <div class="tipos" id="shTipos" role="group" aria-label="Tipo de foto">
+        <button data-t="recibiendo" aria-pressed="false"><svg class="ic"><use href="#i-check"/></svg><span>Recibiendo el diploma</span></button>
+        <button data-t="despues" aria-pressed="false"><svg class="ic"><use href="#i-check"/></svg><span>Después del diploma</span></button>
+        <button data-t="familia" aria-pressed="false"><svg class="ic"><use href="#i-check"/></svg><span>Con familia</span></button>
+        <button data-t="grupo" aria-pressed="false"><svg class="ic"><use href="#i-check"/></svg><span>Con grupo</span></button>
+      </div>
+    </div>
+
     <div class="bill">
       <div class="bill-main"><p class="b-k">Total</p><p class="b-v" id="shTotal">$0</p></div>
       <div class="bill-side">
@@ -318,6 +328,7 @@
     </div>
     <div class="meta"><p class="m-k">Edición</p><div class="seg" id="esSeg"><button data-e="cola">En cola</button><button data-e="editando">Editando</button><button data-e="listas">Listas</button></div></div>
     <label class="meta toggle"><span><span class="m-k">Estado</span><span class="m-v">Entregadas</span></span><input type="checkbox" id="esEntregado"><i class="sw" aria-hidden="true"></i></label>
+    <div class="meta hidden" id="esTiposW"><p class="m-k">Tipo de foto</p><div class="es-tipos" id="esTipos"></div></div>
     <div class="note-wrap hidden" id="esNotaW"><p class="m-k">Nota</p><p class="es-nota" id="esNota"></p></div>
   </div>
   <div class="sh-actions">
@@ -376,6 +387,6 @@
 
 <div class="toast hidden" id="toast" role="status"></div>
 
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

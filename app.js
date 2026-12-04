@@ -26,7 +26,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() :
 
 function seedState(){ return { eventos:{}, clientes:{}, dirtyE:[], dirtyC:[], ev:null, pin:null }; }
 function blankCliente(o){
-  return Object.assign({ celular:'', quiere:false, fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, eliminado:false, wa_firma:null, editado:false, editando:false, express_dias:null, recargo:0 }, o);
+  return Object.assign({ celular:'', quiere:false, fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, eliminado:false, wa_firma:null, editado:false, editando:false, express_dias:null, recargo:0, tipos:[] }, o);
 }
 let st;
 try { st = JSON.parse(store.get(LS)) || seedState(); } catch { st = seedState(); }
@@ -43,6 +43,8 @@ const celBad = c => { const n = celD(c).length; return n > 0 && n !== 10 && n !=
 const celOk = c => { const n = celD(c).length; return n === 10 || n === 12; };
 const firma = c => `${celD(c)}|${c.fotos_ind}|${c.fotos_grup}|${c.abono||0}` + (c.recargo ? `|${c.recargo}|${c.express_dias}` : '');
 const waPend = c => total(c) > 0 && celOk(c) && c.wa_firma !== firma(c);
+const TIPOS = { recibiendo:'Recibiendo el diploma', despues:'Después del diploma', familia:'Con familia', grupo:'Con grupo' };
+const tiposDe = c => (Array.isArray(c.tipos) ? c.tipos : []).filter(k => TIPOS[k]);
 const ESTADO_URL = 'https://samdev086.github.io/fotos-grados-app/#estado';
 const money = v => '$' + Math.round(v).toLocaleString('es-CO');
 const estado = c => { const t = total(c); if (!t) return c.celular ? 'contacto' : 'nada'; return saldo(c) === 0 ? 'pagado' : 'debe'; };
@@ -258,6 +260,7 @@ function paintSheet(){
   $('#metodo').classList.toggle('hidden', !(c.abono>0));
   $('#shEntrega').textContent = t ? fmtDate(entregaDate(c)) + (c.express_dias ? ' · exprés' : '') : '—';
   $('#shEntregado').checked = !!c.entregado;
+  const tp = tiposDe(c); $$('#shTipos button').forEach(b => { const on = tp.includes(b.dataset.t); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const cel = celD(c); const wa = $('#shWa');
   wa.classList.toggle('dis', cel.length < 10 || celBad(c) || t === 0);
   if (cel.length >= 10) wa.href = `https://wa.me/${cel.length===10?'57'+cel:cel}?text=${encodeURIComponent(waMsg(c))}`;
@@ -271,6 +274,7 @@ function waMsg(c){
   let m = `Hola ${nombre}, quedó registrado tu pedido de fotos (${ev().nombre}).`;
   if (items.length) {
     m += `\n\n${items.join('\n')}`;
+    if (tiposDe(c).length) m += `\nTipo: ${tiposDe(c).map(k => TIPOS[k].toLowerCase()).join(', ')}`;
     if (items.length > 1) m += `\nTotal: ${money(t)}`;
     m += !s ? `\nPago completo. ¡Gracias!` : c.abono ? `\nAbonado: ${money(c.abono)}\nPendiente: ${money(s)}` : `\nPendiente por pagar.`;
   }
@@ -345,6 +349,9 @@ $('#shCel').addEventListener('input', e => {
   const f = fmtCel(d); if (f !== e.target.value) e.target.value = f; closeArm = 0; paintSheet(); paintHint();
   if ((d.length === 10 && d[0] !== '5') || d.length === 12) e.target.blur();
 });
+$('#shTipos').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.t, tp = tiposDe(cur);
+  cur.tipos = tp.includes(k) ? tp.filter(x => x !== k) : Object.keys(TIPOS).filter(x => x === k || tp.includes(x));
+  touchC(cur); if (navigator.vibrate) navigator.vibrate(10); paintSheet(); });
 $('#shNota').addEventListener('input', e => { cur.nota = e.target.value; touchC(cur); });
 $$('.stepper button').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.s==='ind' ? 'fotos_ind' : 'fotos_grup';
@@ -378,7 +385,7 @@ $('#shBorrar').onclick = async () => {
     cur.de_lista ? `Se borran el celular, las fotos y los pagos de ${nm}. El nombre sigue en la lista.` : `${nm} se quitará de la lista con todos sus datos.`,
     cur.de_lista ? 'Borrar' : 'Quitar');
   if (!ok || !cur) return;
-  if (cur.de_lista) Object.assign(cur, { celular:'', fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, wa_firma:null, editado:false, editando:false, express_dias:null, recargo:0 });
+  if (cur.de_lista) Object.assign(cur, { celular:'', fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, wa_firma:null, editado:false, editando:false, express_dias:null, recargo:0, tipos:[] });
   else cur.eliminado = true;
   touchC(cur); closeSheet(true); toast('Datos borrados');
 };
@@ -452,7 +459,7 @@ $('#dlgReset').addEventListener('click', async e => {
     todo ? 'Borrar todo' : 'Borrar pedidos');
   if (!ok) return;
   for (const c of all) {
-    Object.assign(c, { fotos_ind:0, fotos_grup:0, abono:0, metodo:null, entregado:false, registrado_at:null, wa_firma:null, editado:false, editando:false, express_dias:null, recargo:0 });
+    Object.assign(c, { fotos_ind:0, fotos_grup:0, abono:0, metodo:null, entregado:false, registrado_at:null, wa_firma:null, editado:false, editando:false, express_dias:null, recargo:0, tipos:[] });
     if (todo) { c.celular = ''; c.nota = ''; if (!c.de_lista) c.eliminado = true; }
     touchC(c);
   }
@@ -577,6 +584,7 @@ function paintEd(){
   $('#esExp').classList.toggle('hidden', !c.express_dias);
   if (c.express_dias) $('#esExpTxt').textContent = `${c.express_dias} día${c.express_dias>1?'s':''} · recargo ${money(c.recargo||0)}`;
   $$('#esSeg button').forEach(b => b.classList.toggle('on', b.dataset.e === edEstado(c))); $('#esEntregado').checked = !!c.entregado;
+  const etp = tiposDe(c); $('#esTiposW').classList.toggle('hidden', !etp.length); $('#esTipos').innerHTML = etp.map(k => `<span>${TIPOS[k]}</span>`).join('');
   $('#esNotaW').classList.toggle('hidden', !(c.nota||'').trim()); $('#esNota').textContent = c.nota || '';
   const wa = $('#esWa'), cel = celD(c);
   wa.classList.toggle('dis', !celOk(c));
