@@ -26,7 +26,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() :
 
 function seedState(){ return { eventos:{}, clientes:{}, dirtyE:[], dirtyC:[], ev:null, pin:null }; }
 function blankCliente(o){
-  return Object.assign({ celular:'', quiere:false, fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, eliminado:false, wa_firma:null, editado:false, express_dias:null, recargo:0 }, o);
+  return Object.assign({ celular:'', quiere:false, fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, eliminado:false, wa_firma:null, editado:false, editando:false, express_dias:null, recargo:0 }, o);
 }
 let st;
 try { st = JSON.parse(store.get(LS)) || seedState(); } catch { st = seedState(); }
@@ -43,6 +43,7 @@ const celBad = c => { const n = celD(c).length; return n > 0 && n !== 10 && n !=
 const celOk = c => { const n = celD(c).length; return n === 10 || n === 12; };
 const firma = c => `${celD(c)}|${c.fotos_ind}|${c.fotos_grup}|${c.abono||0}` + (c.recargo ? `|${c.recargo}|${c.express_dias}` : '');
 const waPend = c => total(c) > 0 && celOk(c) && c.wa_firma !== firma(c);
+const ESTADO_URL = 'https://samdev086.github.io/fotos-grados-app/#estado';
 const money = v => '$' + Math.round(v).toLocaleString('es-CO');
 const estado = c => { const t = total(c); if (!t) return c.celular ? 'contacto' : 'nada'; return saldo(c) === 0 ? 'pagado' : 'debe'; };
 
@@ -275,6 +276,7 @@ function waMsg(c){
   }
   if (t) m += `\n\nTus fotos estarán listas el ${fmtDate(entregaDate(c))}.`;
   if (s) m += ` Se entregan con el pago completo.`;
+  if (t) m += `\n\nPuedes ver el estado de tus fotos aquí: ${ESTADO_URL}`;
   return m;
 }
 function primerNombre(c){
@@ -376,7 +378,7 @@ $('#shBorrar').onclick = async () => {
     cur.de_lista ? `Se borran el celular, las fotos y los pagos de ${nm}. El nombre sigue en la lista.` : `${nm} se quitará de la lista con todos sus datos.`,
     cur.de_lista ? 'Borrar' : 'Quitar');
   if (!ok || !cur) return;
-  if (cur.de_lista) Object.assign(cur, { celular:'', fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, wa_firma:null, editado:false, express_dias:null, recargo:0 });
+  if (cur.de_lista) Object.assign(cur, { celular:'', fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, wa_firma:null, editado:false, editando:false, express_dias:null, recargo:0 });
   else cur.eliminado = true;
   touchC(cur); closeSheet(true); toast('Datos borrados');
 };
@@ -450,7 +452,7 @@ $('#dlgReset').addEventListener('click', async e => {
     todo ? 'Borrar todo' : 'Borrar pedidos');
   if (!ok) return;
   for (const c of all) {
-    Object.assign(c, { fotos_ind:0, fotos_grup:0, abono:0, metodo:null, entregado:false, registrado_at:null, wa_firma:null, editado:false, express_dias:null, recargo:0 });
+    Object.assign(c, { fotos_ind:0, fotos_grup:0, abono:0, metodo:null, entregado:false, registrado_at:null, wa_firma:null, editado:false, editando:false, express_dias:null, recargo:0 });
     if (todo) { c.celular = ''; c.nota = ''; if (!c.de_lista) c.eliminado = true; }
     touchC(c);
   }
@@ -503,7 +505,7 @@ $('#edBack').onclick = closeEdit;
 $('#edLock').onclick = lock;
 let edF = 'pend';
 $('#edChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { edF = b.dataset.f; renderEdit(); } });
-const grupo = c => c.express_dias ? 0 : saldo(c) === 0 ? 1 : (c.abono||0) > 0 ? 2 : 3;
+const grupo = c => c.editando && !c.editado ? -1 : c.express_dias ? 0 : saldo(c) === 0 ? 1 : (c.abono||0) > 0 ? 2 : 3;
 const GRUPOS = ['Exprés','Pagaron todo','Abonaron','Sin pago'];
 const dia0 = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
 const diasHasta = d => Math.round((dia0(d) - dia0(new Date())) / 864e5);
@@ -537,22 +539,26 @@ function renderEdit(){
     const g = c.editado && edF === 'all' ? 'ed' : grupo(c);
     if (g !== last && edF !== 'done') {
       const k = rows.filter(x => (x.editado && edF==='all' ? 'ed' : grupo(x)) === g).length;
-      html += g === 0 ? `<li class="ed-sec x"><svg class="ic"><use href="#i-bolt"/></svg>Exprés <b>${k}</b></li>` : `<li class="ed-sec">${g==='ed'?'Editadas':GRUPOS[g]} <b>${k}</b></li>`;
+      html += g === -1 ? `<li class="ed-sec ing"><svg class="ic"><use href="#i-pen"/></svg>Editando ahora <b>${k}</b></li>` : g === 0 ? `<li class="ed-sec x"><svg class="ic"><use href="#i-bolt"/></svg>Exprés <b>${k}</b></li>` : `<li class="ed-sec">${g==='ed'?'Editadas':GRUPOS[g]} <b>${k}</b></li>`;
       last = g;
     }
     const parts = []; if (c.fotos_ind) parts.push(`${c.fotos_ind} ind`); if (c.fotos_grup) parts.push(`${c.fotos_grup} grup`);
     const xp = c.express_dias ? `<span class="xp-tag"><svg class="ic"><use href="#i-bolt"/></svg>${c.express_dias} d</span><i class="dot"></i>` : '';
-    html += `<li class="item ord${c.editado?' done':''}${c.express_dias?' xp':''}" data-id="${c.id}">${avatar(c, c.editado)}<div class="m"><div class="nm"><span class="t">${esc(dispName(c))}</span></div><div class="sub">${xp}<span>${parts.join(' · ')}</span><i class="dot"></i>${venceTxt(c)}</div></div><button class="ed-chk${c.editado?' on':''}" data-chk="${c.id}" aria-label="${c.editado?'Desmarcar editada':'Marcar editada'}"><svg class="ic"><use href="#i-check"/></svg></button></li>`;
+    const ing = c.editando && !c.editado;
+    html += `<li class="item ord${c.editado?' done':''}${c.express_dias?' xp':''}${ing?' ing':''}" data-id="${c.id}">${avatar(c, c.editado)}<div class="m"><div class="nm"><span class="t">${esc(dispName(c))}</span></div><div class="sub">${xp}<span>${parts.join(' · ')}</span><i class="dot"></i>${venceTxt(c)}</div></div><button class="ed-chk${c.editado?' on':ing?' ing':''}" data-chk="${c.id}" aria-label="${c.editado?'Volver a en cola':ing?'Marcar lista':'Empezar a editar'}"><svg class="ic"><use href="${ing?'#i-pen':'#i-check'}"/></svg></button></li>`;
   }
   ul.innerHTML = html;
 }
 $('#edList').addEventListener('click', e => {
   const k = e.target.closest('[data-chk]');
-  if (k) { const c = st.clientes[k.dataset.chk]; c.editado = !c.editado; touchC(c); if (navigator.vibrate) navigator.vibrate(15); renderEdit(); if (c.editado) toast(`${primerNombre(c)} · editadas`); return; }
+  if (k) { const c = st.clientes[k.dataset.chk]; const e0 = edEstado(c); setEdEstado(c, e0 === 'cola' ? 'editando' : e0 === 'editando' ? 'listas' : 'cola');
+    if (navigator.vibrate) navigator.vibrate(15); renderEdit(); toast(`${primerNombre(c)} · ${({cola:'en cola',editando:'editando',listas:'listas'})[edEstado(c)]}`); return; }
   const li = e.target.closest('.item'); if (li) openEd(li.dataset.id);
 });
 longPress($('#edList'), '.item', li => openExp(st.clientes[li.dataset.id]));
 
+const edEstado = c => c.editado ? 'listas' : c.editando ? 'editando' : 'cola';
+function setEdEstado(c, e){ c.editado = e === 'listas'; c.editando = e === 'editando'; touchC(c); }
 function openEd(id){
   edCur = st.clientes[id]; edOpen = true;
   $('#edSheet').classList.remove('hidden'); $('#edSheetBg').classList.remove('hidden'); $('#edSheet').scrollTop = 0;
@@ -570,7 +576,7 @@ function paintEd(){
   $('#esPago').textContent = !s ? 'Pagó todo' + (c.metodo ? ' · ' + c.metodo : '') : c.abono ? 'Abonó ' + money(c.abono) : 'Sin pago';
   $('#esExp').classList.toggle('hidden', !c.express_dias);
   if (c.express_dias) $('#esExpTxt').textContent = `${c.express_dias} día${c.express_dias>1?'s':''} · recargo ${money(c.recargo||0)}`;
-  $('#esEditado').checked = !!c.editado; $('#esEntregado').checked = !!c.entregado;
+  $$('#esSeg button').forEach(b => b.classList.toggle('on', b.dataset.e === edEstado(c))); $('#esEntregado').checked = !!c.entregado;
   $('#esNotaW').classList.toggle('hidden', !(c.nota||'').trim()); $('#esNota').textContent = c.nota || '';
   const wa = $('#esWa'), cel = celD(c);
   wa.classList.toggle('dis', !celOk(c));
@@ -585,42 +591,96 @@ function msgListas(c){
 }
 function closeEd(){ edOpen = false; edCur = null; $('#edSheet').classList.add('hidden'); $('#edSheetBg').classList.add('hidden'); renderEdit(); }
 $('#esClose').onclick = closeEd; $('#edSheetBg').onclick = closeEd;
-$('#esEditado').onchange = e => { edCur.editado = e.target.checked; touchC(edCur); };
+$('#esSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setEdEstado(edCur, b.dataset.e); paintEd(); });
 $('#esEntregado').onchange = e => { edCur.entregado = e.target.checked; touchC(edCur); };
 $('#esWa').addEventListener('click', e => { if ($('#esWa').classList.contains('dis')) e.preventDefault(); });
 $('#esExpEdit').onclick = () => openExp(edCur);
 
-/* exprés (oculto: mantener presionada una persona) */
-let exC = null, exD = 2;
+/* exprés (oculto: mantener presionada una persona) — cuenta regresiva con "Acelerar 1 día" */
+let exC = null, exK = 0, exManual = false;
+const PCT = [0, .3, .5];
 const r1000 = v => Math.max(5000, Math.round(v/1000)*1000);
-const sugerido = (c, d) => r1000(base(c) * (d === 1 ? 1 : d === 2 ? .5 : .3));
+const stdDias = () => Number(ev().dias_entrega) || 4;
+const maxK = () => Math.min(2, Math.max(0, stdDias() - 2));
+const sugerido = (c, k) => k ? r1000(base(c) * PCT[k]) : 0;
+const baseDate = c => new Date(c.registrado_at || (ev().fecha + 'T12:00:00'));
 function openExp(c){
-  exC = c; exD = c.express_dias || 2;
+  exC = c; exManual = false;
+  exK = c.express_dias ? Math.max(1, Math.min(maxK(), stdDias() - c.express_dias)) : 0;
+  if (!maxK()) return toast('La entrega ya es muy corta para acelerar');
   $('#exS').textContent = `${dispName(c)} · pedido ${money(base(c))}`;
-  $$('#exDays button').forEach(b => b.querySelector('span').textContent = '+' + money(sugerido(c, Number(b.dataset.d))));
-  $('#exIn').value = (c.express_dias ? c.recargo : sugerido(c, exD)).toLocaleString('es-CO');
+  $('#exIn').value = c.express_dias ? (c.recargo||0).toLocaleString('es-CO') : '';
+  if (c.express_dias) exManual = (c.recargo||0) !== sugerido(c, exK);
   $('#exOff').classList.toggle('hidden', !c.express_dias);
-  $('#exYes').textContent = c.express_dias ? 'Guardar' : 'Activar';
-  paintExp();
   $('#dlgExp').classList.remove('hidden'); $('#dlgBg').classList.remove('hidden'); $('#dlgBg').onclick = closeExp;
+  paintExp(false);
 }
-function paintExp(){
-  $$('#exDays button').forEach(b => b.classList.toggle('on', Number(b.dataset.d) === exD));
+function paintExp(anim){
+  const c = exC, std = stdDias(), dias = std - exK, b0 = baseDate(c);
+  const ent = new Date(b0); ent.setDate(ent.getDate() + dias);
+  const falta = Math.max(0, diasHasta(ent));
+  const nb = $('#exDias'); nb.textContent = falta; $('#exDiasL').textContent = falta === 1 ? 'día' : 'días';
+  if (anim) { nb.classList.remove('pop'); void nb.offsetWidth; nb.classList.add('pop'); }
+  $('#exFecha').textContent = (falta === 0 ? 'se entrega hoy · ' : 'para la entrega · ') + fmtDate(ent) + (exK ? '' : ' · normal');
+  const hoy = diasHasta(b0) * -1;
+  let h = '';
+  for (let d = 0; d <= std; d++) {
+    const dt = new Date(b0); dt.setDate(dt.getDate() + d);
+    const cls = d === dias ? 'on' : d > dias ? 'skip' : d <= hoy ? 'past' : '';
+    const ic = d === dias ? '<svg class="ic"><use href="#i-cam"/></svg>' : d === 0 ? '' : '';
+    h += `<div class="xp-d ${cls}${d===std?' std':''}"><i>${ic}</i><small>${d === hoy ? 'Hoy' : DS[dt.getDay()]}</small></div>`;
+  }
+  const w = std ? (dias / std) : 0;
+  $('#exTrack').innerHTML = `<span class="xp-fill" style="width:calc((100% - 28px) * ${w})"></span>` + h;
+  if (!exManual) $('#exIn').value = exK ? sugerido(c, exK).toLocaleString('es-CO') : '0';
   const v = Number($('#exIn').value.replace(/\D/g,''))||0;
-  const d = new Date(exC.registrado_at || (ev().fecha + 'T12:00:00')); d.setDate(d.getDate() + exD);
-  $('#exNew').textContent = `Nuevo total ${money(base(exC) + v)} · entrega ${fmtDate(d)}`;
+  $('#exNew').textContent = money(base(c) + (exK ? v : 0));
+  $('#exGo').disabled = exK >= maxK(); $('#exUndo').disabled = exK <= 0;
+  $('#exGo span').textContent = exK >= maxK() ? 'Máximo exprés' : 'Acelerar 1 día';
+  $('#exYes').textContent = !exK ? (c.express_dias ? 'Quitar exprés' : 'Cerrar') : c.express_dias ? 'Guardar' : 'Activar';
 }
 function closeExp(){ $('#dlgExp').classList.add('hidden'); $('#dlgBg').classList.add('hidden'); $('#dlgBg').onclick = null; exC = null; }
-$('#exDays').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; exD = Number(b.dataset.d); $('#exIn').value = sugerido(exC, exD).toLocaleString('es-CO'); paintExp(); });
-$('#exIn').addEventListener('input', e => { const d = e.target.value.replace(/\D/g,''); e.target.value = d ? Number(d).toLocaleString('es-CO') : ''; paintExp(); });
+$('#exGo').onclick = () => { if (exK < maxK()) { exK++; exManual = false; if (navigator.vibrate) navigator.vibrate(20); paintExp(true); } };
+$('#exUndo').onclick = () => { if (exK > 0) { exK--; exManual = false; paintExp(true); } };
+$('#exIn').addEventListener('input', e => { const d = e.target.value.replace(/\D/g,''); e.target.value = d ? Number(d).toLocaleString('es-CO') : ''; exManual = true; paintExp(false); });
 $('#exNo').onclick = closeExp;
+function quitarExp(c){ c.express_dias = null; c.recargo = 0; if (c.abono > total(c)) c.abono = total(c); touchC(c); }
 $('#exYes').onclick = () => {
-  const c = exC, v = Number($('#exIn').value.replace(/\D/g,''))||0, wasPaid = saldo(c) === 0;
-  c.express_dias = exD; c.recargo = v; touchC(c); closeExp();
+  const c = exC;
+  if (!exK) { const had = !!c.express_dias; if (had) quitarExp(c); closeExp(); if (edOpen) paintEd(); renderEdit(); if (had) toast('Exprés quitado'); return; }
+  const v = Number($('#exIn').value.replace(/\D/g,''))||0, wasPaid = saldo(c) === 0, dias = stdDias() - exK;
+  c.express_dias = dias; c.recargo = v; touchC(c); closeExp();
   if (edOpen) paintEd(); renderEdit();
-  toast(`Exprés · ${exD} día${exD>1?'s':''}` + (wasPaid && saldo(c) ? ` · ahora debe ${money(saldo(c))}` : ''));
+  toast(`Exprés · entrega en ${dias} días` + (wasPaid && saldo(c) ? ` · ahora debe ${money(saldo(c))}` : ''));
 };
-$('#exOff').onclick = () => { const c = exC; c.express_dias = null; c.recargo = 0; if (c.abono > total(c)) c.abono = total(c); touchC(c); closeExp(); if (edOpen) paintEd(); renderEdit(); toast('Exprés quitado'); };
+$('#exOff').onclick = () => { const c = exC; quitarExp(c); closeExp(); if (edOpen) paintEd(); renderEdit(); toast('Exprés quitado'); };
+
+/* ---------- consulta pública del cliente ---------- */
+const PASOS = [['cola','En cola'],['editando','Editando'],['listas','Listas'],['entregadas','Entregadas']];
+async function consultar(){
+  const d = $('#stCel').value.replace(/\D/g,''), out = $('#stRes');
+  if (d.length < 10) { out.innerHTML = '<p class="st-none">Escribe los 10 dígitos de tu celular.</p>'; return; }
+  $('#stGo').disabled = true; out.innerHTML = '<p class="st-none">Consultando…</p>';
+  try {
+    const r = await rpc('fg_estado', { p_cel: d });
+    if (!r || !r.length) { out.innerHTML = '<p class="st-none">No encontramos un pedido con ese número. Revisa que sea el mismo que diste en la toma.</p>'; return; }
+    out.innerHTML = r.map(p => {
+      const idx = PASOS.findIndex(x => x[0] === p.estado);
+      const steps = PASOS.map(([k,l],i) => `<div class="${i < idx || (i === idx && (k === 'listas' || k === 'entregadas')) ? 'ok' : i === idx ? 'now' : ''}"><i></i><span>${l}</span></div>`).join('');
+      const f = fmtDate(new Date(p.entrega + 'T12:00:00'));
+      const fotos = [p.fotos_ind ? `${p.fotos_ind} individual${p.fotos_ind>1?'es':''}` : '', p.fotos_grup ? `${p.fotos_grup} grupal${p.fotos_grup>1?'es':''}` : ''].filter(Boolean).join(' y ');
+      const msg = p.estado === 'cola' ? (p.antes > 0 ? `Tus fotos están en fila para edición. Hay <b>${p.antes}</b> pedido${p.antes>1?'s':''} antes del tuyo.` : `Tus fotos son las <b>siguientes</b> en edición.`) + ` Entrega: <b>${f}</b>.`
+        : p.estado === 'editando' ? `Tus fotos se están <b>editando ahora</b>. Entrega: <b>${f}</b>.`
+        : p.estado === 'listas' ? `¡Tus fotos <b>ya están listas</b>!` : `Tus fotos ya fueron <b>entregadas</b>. Gracias.`;
+      const nm = primerNombre({ nombre: p.nombre, de_lista: p.de_lista });
+      return `<div class="st-r"><p class="st-hi">Hola ${esc(nm)}</p><p class="st-ev">${esc(p.evento)} · ${fotos}${p.express ? ' · exprés' : ''}</p><div class="st-steps">${steps}</div><p class="st-msg">${msg}</p>${p.saldo > 0 && p.estado !== 'entregadas' ? `<p class="st-debe">Pendiente por pagar: ${money(p.saldo)}. Se entregan con el pago completo.</p>` : ''}</div>`;
+    }).join('');
+  } catch { out.innerHTML = '<p class="st-none">Sin conexión. Intenta de nuevo en un momento.</p>'; }
+  finally { $('#stGo').disabled = false; }
+}
+$('#stGo').onclick = consultar;
+$('#stCel').addEventListener('input', e => { const d = e.target.value.replace(/\D/g,'').slice(0,10); e.target.value = fmtCel(d); if (d.length === 10) { e.target.blur(); consultar(); } });
+$('#stCel').addEventListener('keydown', e => { if (e.key === 'Enter') consultar(); });
 
 /* ---------- temas (oculto: mantener presionado "Lista") ---------- */
 const TEMAS = [
@@ -645,5 +705,6 @@ $('#thClose').onclick = closeTemas;
 longPress($('.dock button[data-t="Lista"]'), null, openTemas, 600);
 
 /* ---------- BOOT ---------- */
-if (sess.get('ok') && st.pin) { openApp(); sync(); } else showScreen('lock');
+if (location.hash === '#estado') { showInfo(); setTimeout(() => $('#estado').scrollIntoView({ behavior:'smooth', block:'center' }), 150); }
+else if (sess.get('ok') && st.pin) { openApp(); sync(); } else showScreen('lock');
 })();

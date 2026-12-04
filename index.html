@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 <script>try{var t=localStorage.getItem("fg_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -40,6 +40,7 @@
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
     <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.6c.46-.07.93-.1 1.4-.1 6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.4 6.5A16.6 16.6 0 0 0 2.5 12s3.5 6.5 9.5 6.5c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4.2 4.2"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   </defs>
 </svg>
@@ -75,6 +76,13 @@
       <p class="hero-eyebrow">Sesión de grado</p>
       <h1 class="hero-title">Tus fotos de grado, listas en <span id="infoEntrega">4 días</span></h1>
       <div class="hero-tags"><span>Individuales</span><span>Grupales</span><span>Editadas</span></div>
+    </div>
+
+    <div class="st-card" id="estado">
+      <p class="st-t">Estado de mis fotos</p>
+      <p class="st-s">Escribe el celular que diste el día de la toma</p>
+      <div class="st-in"><input id="stCel" type="tel" inputmode="numeric" placeholder="300 000 0000" autocomplete="tel-national" aria-label="Celular"><button class="btn dark" id="stGo">Consultar</button></div>
+      <div id="stRes"></div>
     </div>
 
     <div class="price-list">
@@ -308,7 +316,7 @@
       <div class="meta"><p class="m-k">Entrega</p><p class="m-v" id="esEntrega">—</p></div>
       <div class="meta"><p class="m-k">Pago</p><p class="m-v" id="esPago">—</p></div>
     </div>
-    <label class="meta toggle"><span><span class="m-k">Edición</span><span class="m-v">Fotos editadas</span></span><input type="checkbox" id="esEditado"><i class="sw" aria-hidden="true"></i></label>
+    <div class="meta"><p class="m-k">Edición</p><div class="seg" id="esSeg"><button data-e="cola">En cola</button><button data-e="editando">Editando</button><button data-e="listas">Listas</button></div></div>
     <label class="meta toggle"><span><span class="m-k">Estado</span><span class="m-v">Entregadas</span></span><input type="checkbox" id="esEntregado"><i class="sw" aria-hidden="true"></i></label>
     <div class="note-wrap hidden" id="esNotaW"><p class="m-k">Nota</p><p class="es-nota" id="esNota"></p></div>
   </div>
@@ -317,16 +325,21 @@
   </div>
 </section>
 
-<div class="dlg hidden" id="dlgExp" role="dialog" aria-modal="true" aria-labelledby="exT">
-  <p class="dlg-t" id="exT">Prioridad exprés</p>
-  <p class="dlg-s" id="exS"></p>
-  <div class="ex-days" id="exDays">
-    <button data-d="1"><b>1 día</b><span></span></button>
-    <button data-d="2"><b>2 días</b><span></span></button>
-    <button data-d="3"><b>3 días</b><span></span></button>
+<div class="dlg xp-dlg hidden" id="dlgExp" role="dialog" aria-modal="true" aria-labelledby="exT">
+  <p class="xp-who" id="exS"></p>
+  <div class="xp-count">
+    <div class="xp-num"><b id="exDias">4</b><span id="exDiasL">días</span></div>
+    <p class="xp-cap" id="exFecha">para la entrega</p>
   </div>
-  <label class="ex-amt"><span>Recargo</span><input id="exIn" type="tel" inputmode="numeric" aria-label="Recargo"></label>
-  <p class="ex-new" id="exNew"></p>
+  <div class="xp-track" id="exTrack"></div>
+  <div class="xp-ctrl">
+    <button class="xp-undo" id="exUndo" aria-label="Devolver un día"><svg class="ic" width="20" height="20"><use href="#i-minus"/></svg></button>
+    <button class="xp-go" id="exGo"><svg class="ic" width="20" height="20"><use href="#i-bolt"/></svg><span>Acelerar 1 día</span></button>
+  </div>
+  <div class="xp-price">
+    <div><p class="m-k">Recargo</p><label class="xp-amt"><span>$</span><input id="exIn" type="tel" inputmode="numeric" aria-label="Recargo"></label></div>
+    <div class="xp-tot"><p class="m-k">Nuevo total</p><p id="exNew">$0</p></div>
+  </div>
   <div class="dlg-b"><button class="btn soft" id="exNo">Cancelar</button><button class="btn dark" id="exYes">Activar</button></div>
   <button class="ex-off hidden" id="exOff">Quitar exprés</button>
 </div>
@@ -363,6 +376,6 @@
 
 <div class="toast hidden" id="toast" role="status"></div>
 
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
