@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -38,6 +38,7 @@
     <symbol id="i-del" viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12z"/><path d="m16 10-4 4m0-4 4 4"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
     <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.6c.46-.07.93-.1 1.4-.1 6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.4 6.5A16.6 16.6 0 0 0 2.5 12s3.5 6.5 9.5 6.5c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   </defs>
 </svg>
@@ -88,6 +89,30 @@
       <div class="term"><span class="ring dark sm"><svg class="ic" width="20" height="20"><use href="#i-cash"/></svg></span><div><p class="t-k">Medios de pago</p><p class="t-v" id="infoPago">Efectivo o transferencia</p></div></div>
     </div>
   </div>
+</section>
+
+<!-- EDICIÓN -->
+<section id="edit" class="screen app ed hidden">
+  <header class="top">
+    <div class="top-row">
+      <button class="ring dark" id="edBack" aria-label="Volver a toma"><svg class="ic" width="20" height="20"><use href="#i-back"/></svg></button>
+      <div class="top-c">
+        <p class="ev">Día de edición</p>
+        <p class="ed-ev" id="edEv">Evento</p>
+      </div>
+      <button class="ring dark" id="edLock" aria-label="Bloquear"><svg class="ic" width="20" height="20"><use href="#i-lock"/></svg></button>
+    </div>
+    <div class="ed-prog">
+      <div class="ed-prog-t"><p><b id="edDone">0</b> de <span id="edTot">0</span> editadas</p><p class="ed-due" id="edDue"></p></div>
+      <div class="ed-bar"><i id="edBar"></i></div>
+    </div>
+  </header>
+  <div class="filters" id="edChips">
+    <button data-f="pend" class="on">Por editar <b></b></button>
+    <button data-f="done">Editadas <b></b></button>
+    <button data-f="all">Todas <b></b></button>
+  </div>
+  <ul class="list ed-list" id="edList"></ul>
 </section>
 
 <!-- APP -->
@@ -262,6 +287,49 @@
   </div>
 </section>
 
+<div class="sheet-bg hidden" id="edSheetBg"></div>
+<section class="sheet ed-sheet hidden" id="edSheet" role="dialog" aria-modal="true" aria-labelledby="esNombre">
+  <div class="sh-top">
+    <div class="grab"></div>
+    <div class="sh-row">
+      <span class="av sh-avatar" id="esAvatar"></span>
+      <div class="es-h"><p class="sh-name" id="esNombre"></p><p class="es-sub" id="esSub"></p></div>
+      <button class="ring dark" id="esClose" aria-label="Cerrar"><svg class="ic" width="20" height="20"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+  <div class="sh-body">
+    <div class="es-exp hidden" id="esExp"><svg class="ic" width="20" height="20"><use href="#i-bolt"/></svg><div><p class="m-k">Exprés</p><p class="m-v" id="esExpTxt"></p></div><button class="btn soft" id="esExpEdit">Cambiar</button></div>
+    <div class="bill">
+      <div class="bill-main"><p class="b-k">Total</p><p class="b-v" id="esTotal">$0</p></div>
+      <div class="bill-side"><p><span>Pagado</span><b id="esAbono">$0</b></p><p><span>Debe</span><b id="esSaldo">$0</b></p></div>
+    </div>
+    <div class="meta-grid">
+      <div class="meta"><p class="m-k">Entrega</p><p class="m-v" id="esEntrega">—</p></div>
+      <div class="meta"><p class="m-k">Pago</p><p class="m-v" id="esPago">—</p></div>
+    </div>
+    <label class="meta toggle"><span><span class="m-k">Edición</span><span class="m-v">Fotos editadas</span></span><input type="checkbox" id="esEditado"><i class="sw" aria-hidden="true"></i></label>
+    <label class="meta toggle"><span><span class="m-k">Estado</span><span class="m-v">Entregadas</span></span><input type="checkbox" id="esEntregado"><i class="sw" aria-hidden="true"></i></label>
+    <div class="note-wrap hidden" id="esNotaW"><p class="m-k">Nota</p><p class="es-nota" id="esNota"></p></div>
+  </div>
+  <div class="sh-actions">
+    <a id="esWa" class="btn wa-btn" target="_blank" rel="noopener"><svg class="ic" width="20" height="20"><use href="#i-wa"/></svg><span>Avisar que están listas</span></a>
+  </div>
+</section>
+
+<div class="dlg hidden" id="dlgExp" role="dialog" aria-modal="true" aria-labelledby="exT">
+  <p class="dlg-t" id="exT">Prioridad exprés</p>
+  <p class="dlg-s" id="exS"></p>
+  <div class="ex-days" id="exDays">
+    <button data-d="1"><b>1 día</b><span></span></button>
+    <button data-d="2"><b>2 días</b><span></span></button>
+    <button data-d="3"><b>3 días</b><span></span></button>
+  </div>
+  <label class="ex-amt"><span>Recargo</span><input id="exIn" type="tel" inputmode="numeric" aria-label="Recargo"></label>
+  <p class="ex-new" id="exNew"></p>
+  <div class="dlg-b"><button class="btn soft" id="exNo">Cancelar</button><button class="btn dark" id="exYes">Activar</button></div>
+  <button class="ex-off hidden" id="exOff">Quitar exprés</button>
+</div>
+
 <div class="dlg-bg hidden" id="dlgBg"></div>
 <div class="dlg hidden" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgT">
   <p class="dlg-t" id="dlgT">¿Confirmar?</p>
@@ -287,6 +355,6 @@
 
 <div class="toast hidden" id="toast" role="status"></div>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
