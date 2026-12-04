@@ -625,12 +625,13 @@ $('#exOff').onclick = () => { const c = exC; c.express_dias = null; c.recargo = 
 /* ---------- temas (oculto: mantener presionado "Lista") ---------- */
 const TEMAS = [
   ['atardecer','Atardecer','Coral cálido · el original','linear-gradient(135deg,#ffb672,#ff7d55,#f2557c)'],
-  ['champana','Champaña','Dorado sobrio','linear-gradient(135deg,#e9c987,#c49a4a,#8c6428)'],
-  ['esmeralda','Esmeralda','Verde profundo','linear-gradient(135deg,#5fd9a8,#14a37a,#06715a)'],
-  ['cobalto','Cobalto','Azul nítido','linear-gradient(135deg,#7fb2ff,#3a76f0,#1f47c2)'],
-  ['rubi','Rubí','Rojo vino','linear-gradient(135deg,#f58aa0,#d6345c,#93173d)'],
+  ['grafito','Grafito','Gris carbón','linear-gradient(135deg,#9aa0a8,#6b717b,#464a52)'],
+  ['acero','Acero','Azul pizarra apagado','linear-gradient(135deg,#a3b4c6,#6e849c,#4b5f76)'],
+  ['salvia','Salvia','Verde grisáceo','linear-gradient(135deg,#aebba6,#7f9278,#5b6d55)'],
+  ['arena','Arena','Bronce suave','linear-gradient(135deg,#cdb9a1,#a48b6f,#7a6450)'],
+  ['vino','Vino','Borgoña apagado','linear-gradient(135deg,#b9939a,#8a5c66,#653f48)'],
 ];
-const temaAct = () => store.get('fg_theme') || 'atardecer';
+const temaAct = () => { const t = store.get('fg_theme'); return TEMAS.some(x=>x[0]===t) ? t : 'atardecer'; };
 function setTema(id){ if (id === 'atardecer') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = id; store.set('fg_theme', id); paintTemas(); }
 function paintTemas(){
   const t = temaAct();
