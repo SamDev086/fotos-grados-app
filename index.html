@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -188,13 +188,13 @@
     <div class="grab"></div>
     <div class="sh-row">
       <span class="sh-avatar" id="shAvatar">VB</span>
-      <input id="shNombre" class="sh-name" readonly aria-label="Nombre">
-      <button class="ring dark" id="shClose" aria-label="Listo"><svg class="ic" width="20" height="20"><use href="#i-check"/></svg></button>
+      <input id="shNombre" class="sh-name" readonly aria-label="Nombre" placeholder="Nombre y apellido" autocomplete="off">
+      <button class="ring dark" id="shClose" aria-label="Cerrar"><svg class="ic" width="20" height="20"><use href="#i-x"/></svg></button>
     </div>
     <div class="cel">
       <input id="shCel" type="tel" inputmode="numeric" placeholder="Celular · 300 000 0000" autocomplete="off" aria-label="Celular">
-      <a id="shWa" class="wa" target="_blank" rel="noopener" aria-label="Enviar WhatsApp"><svg class="ic" width="20" height="20"><use href="#i-wa"/></svg></a>
     </div>
+    <p class="sh-hint" id="shHint"><i></i><span>Todo se guarda solo mientras escribes</span></p>
   </div>
 
   <div class="sh-body">
@@ -247,10 +247,14 @@
 
     <button class="danger" id="shBorrar">Quitar persona</button>
   </div>
+  <div class="sh-actions">
+    <button class="btn soft" id="shSave"><svg class="ic" width="20" height="20"><use href="#i-check"/></svg>Guardar</button>
+    <a id="shWa" class="btn wa-btn" target="_blank" rel="noopener"><svg class="ic" width="20" height="20"><use href="#i-wa"/></svg><span>Guardar y enviar</span></a>
+  </div>
 </section>
 
 <div class="toast hidden" id="toast" role="status"></div>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

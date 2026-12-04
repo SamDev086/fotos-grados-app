@@ -53,6 +53,7 @@ const norm = s => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 
 /* ---------- mutations ---------- */
 function touchC(c){
+  if (!st.clientes[c.id]) { if (!c.nombre.trim()) return; st.clientes[c.id] = c; }
   c.quiere = total(c) > 0 || !!c.celular;
   if (c.quiere && !c.registrado_at) c.registrado_at = now();
   c.updated_at = now();
@@ -101,7 +102,7 @@ async function sync(){
 function merge(data){
   let changed = false;
   for (const e of data.eventos||[]) { const l = st.eventos[e.id]; if (!l || (!st.dirtyE.includes(e.id) && new Date(e.updated_at) >= new Date(l.updated_at))) { st.eventos[e.id] = e; changed = true; } }
-  for (const c of data.clientes||[]) { const l = st.clientes[c.id]; if (!l || (!st.dirtyC.includes(c.id) && new Date(c.updated_at) >= new Date(l.updated_at))) { st.clientes[c.id] = blankCliente(c); changed = true; } }
+  for (const c of data.clientes||[]) { const l = st.clientes[c.id]; if (!l || (!st.dirtyC.includes(c.id) && new Date(c.updated_at) >= new Date(l.updated_at))) { if (l) Object.assign(l, blankCliente(c)); else st.clientes[c.id] = blankCliente(c); changed = true; } }
   if (!st.eventos[st.ev]) st.ev = Object.values(st.eventos).filter(e=>!e.eliminado).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0]?.id || null;
   if (!sheetOpen) render();
 }
@@ -177,7 +178,7 @@ function render(){
       const amt = s==='debe' ? `<div class="amt"><b>${money(saldo(c))}</b><span class="pill">Debe</span></div>`
                 : s==='pagado' ? `<div class="amt"><b>${money(t)}</b><span class="pill">Pagado</span></div>`
                 : `<span class="go"><svg class="ic"><use href="#i-chev"/></svg></span>`;
-      return `<li class="item ${s}${has?' has':''}" data-id="${c.id}">${avatar(c, !has)}<div class="m"><div class="nm">${esc(c.nombre)}</div>${subHtml}</div>${amt}</li>`;
+      return `<li class="item ${s}${has?' has':''}${t>0?' ord':''}" data-id="${c.id}">${avatar(c, !has)}<div class="m"><div class="nm">${esc(c.nombre)}</div>${subHtml}</div>${amt}</li>`;
     }).join('');
   }
   setSync();
@@ -190,16 +191,21 @@ $('#chips').addEventListener('click', e => { const b=e.target.closest('button');
 $('#fab').onclick = () => addPersona('');
 function addPersona(nombre){
   if (!st.ev) return toast('Espera a que cargue la lista');
-  const c = blankCliente({ id:uid(), evento_id:st.ev, orden:null, nombre:nombre.trim() || 'Nueva persona', de_lista:false, updated_at:now() });
-  st.clientes[c.id] = c; touchC(c); openSheet(c.id, true);
+  const c = blankCliente({ id:uid(), evento_id:st.ev, orden:null, nombre:nombre.trim(), de_lista:false, updated_at:now() });
+  touchC(c); openSheet(c, true);
 }
 const esc = s => (s||'').replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const fmtCel = s => { const d=(s||'').replace(/\D/g,''); return d.length===10 ? `${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}` : d; };
 
 /* ---------- SHEET ---------- */
 let cur = null, sheetOpen = false;
-function openSheet(id, isNew){
-  cur = st.clientes[id]; sheetOpen = true;
+const celD = c => (c.celular||'').replace(/\D/g,'');
+const celBad = c => { const n = celD(c).length; return n > 0 && n !== 10 && n !== 12; };
+const tieneDatos = c => total(c) > 0 || !!c.celular || (c.abono||0) > 0 || !!(c.nota||'').trim();
+let closeArm = 0;
+function openSheet(ref, isNew){
+  cur = typeof ref === 'string' ? st.clientes[ref] : ref; sheetOpen = true; closeArm = 0;
+  $('#shCel').classList.remove('bad'); $('#shNombre').classList.remove('bad');
   $('#sheet').classList.remove('hidden'); $('#sheetBg').classList.remove('hidden');
   $('#sheet').scrollTop = 0;
   const n = $('#shNombre'); n.value = cur.nombre; n.readOnly = cur.de_lista;
@@ -209,7 +215,8 @@ function openSheet(id, isNew){
   $('#abonoRow').classList.add('hidden');
   $('#shBorrar').textContent = cur.de_lista ? 'Borrar datos de esta persona' : 'Quitar persona';
   paintSheet();
-  setTimeout(() => { if (isNew) { n.focus(); n.select(); } else if (!cur.celular) $('#shCel').focus(); }, 60);
+  paintHint();
+  setTimeout(() => { if (isNew && !cur.nombre) n.focus(); else if (!isNew && !tieneDatos(cur)) $('#shCel').focus(); }, 60);
 }
 function paintSheet(){
   const c = cur, t = total(c), s = saldo(c);
@@ -224,8 +231,8 @@ function paintSheet(){
   $('#metodo').classList.toggle('hidden', !(c.abono>0));
   $('#shEntrega').textContent = t ? fmtDate(entregaDate(c)) : '—';
   $('#shEntregado').checked = !!c.entregado;
-  const cel = (c.celular||'').replace(/\D/g,''); const wa = $('#shWa');
-  wa.classList.toggle('dis', cel.length < 10);
+  const cel = celD(c); const wa = $('#shWa');
+  wa.classList.toggle('dis', cel.length < 10 || celBad(c));
   if (cel.length >= 10) wa.href = `https://wa.me/${cel.length===10?'57'+cel:cel}?text=${encodeURIComponent(waMsg(c))}`;
 }
 function waMsg(c){
@@ -254,17 +261,53 @@ function hue(id){ let h=0; for (const ch of id) h=(h*31+ch.charCodeAt(0))|0; ret
 function avatar(c, off){ return `<span class="av ${off?'off':'g'+hue(c.id)}">${esc(initials(c))}</span>`; }
 function paintAvatar(){ const a=$('#shAvatar'); a.className = 'av sh-avatar g'+hue(cur.id); a.textContent = initials(cur); }
 const cap = s => s ? s[0].toUpperCase()+s.slice(1).toLowerCase() : s;
-function closeSheet(){
-  sheetOpen = false; $('#sheet').classList.add('hidden'); $('#sheetBg').classList.add('hidden');
-  if (cur && !cur.de_lista && !cur.nombre.trim()) { cur.nombre = 'Sin nombre'; touchC(cur); }
-  cur = null; render();
+function paintHint(){
+  const h = $('#shHint'), t = h.querySelector('span'), n = celD(cur).length;
+  h.className = 'sh-hint';
+  if (!cur.de_lista && !cur.nombre.trim()) { h.classList.add('warn'); t.textContent = 'Escribe el nombre para registrarla'; return; }
+  if (celBad(cur)) { h.classList.add('warn'); t.textContent = n < 10 ? `Número incompleto · faltan ${10-n} dígito${10-n===1?'':'s'}` : 'Número con dígitos de más'; return; }
+  $('#shCel').classList.remove('bad'); $('#shNombre').classList.remove('bad');
+  t.textContent = st.clientes[cur.id] && tieneDatos(cur) ? 'Guardado · se guarda solo mientras escribes' : 'Todo se guarda solo mientras escribes';
 }
-$('#shClose').onclick = closeSheet; $('#sheetBg').onclick = closeSheet;
+function flag(el, msg){
+  const h = $('#shHint'); h.className = 'sh-hint err'; h.querySelector('span').textContent = msg;
+  el.classList.add('bad'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  if (navigator.vibrate) navigator.vibrate([20,40,20]);
+}
+// returns true if the sheet was closed
+function closeSheet(force){
+  if (!cur) return true;
+  const isDraft = !st.clientes[cur.id];
+  if (!force && !cur.de_lista && !cur.nombre.trim() && tieneDatos(cur)) {
+    flag($('#shNombre'), 'Falta el nombre. Escríbelo para no perder los datos'); return false;
+  }
+  if (!force && celBad(cur) && Date.now() - closeArm > 4000) {
+    closeArm = Date.now();
+    const n = celD(cur).length;
+    flag($('#shCel'), (n < 10 ? `Número incompleto (${n} de 10). ` : 'Número con dígitos de más. ') + 'Toca otra vez para salir así');
+    return false;
+  }
+  let msg = null;
+  if (!cur.de_lista && !cur.nombre.trim()) { if (!isDraft) { cur.eliminado = true; touchC(cur); } }
+  else if (!isDraft && tieneDatos(cur)) msg = 'Guardado · ' + primerNombre(cur);
+  sheetOpen = false; $('#sheet').classList.add('hidden'); $('#sheetBg').classList.add('hidden');
+  if (document.activeElement) document.activeElement.blur();
+  cur = null; closeArm = 0; render();
+  if (msg) toast(msg);
+  return true;
+}
+$('#shClose').onclick = () => closeSheet(); $('#sheetBg').onclick = () => closeSheet(); $('#shSave').onclick = () => closeSheet();
 document.addEventListener('keydown', e => { if (e.key==='Escape' && sheetOpen) closeSheet(); });
-$('#shNombre').addEventListener('input', e => { if (!cur.de_lista) { cur.nombre = e.target.value; touchC(cur); paintAvatar(); } });
+$('#shWa').addEventListener('click', e => {
+  if ($('#shWa').classList.contains('dis')) { e.preventDefault(); return; }
+  if (!cur.de_lista && !cur.nombre.trim()) { e.preventDefault(); flag($('#shNombre'), 'Falta el nombre'); return; }
+  const nm = primerNombre(cur);
+  touchC(cur); closeSheet(true); toast('Guardado · WhatsApp abierto para ' + nm);
+});
+$('#shNombre').addEventListener('input', e => { if (!cur.de_lista) { cur.nombre = e.target.value; touchC(cur); paintAvatar(); paintHint(); paintSheet(); } });
 $('#shCel').addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g,'').slice(0,12); cur.celular = d; touchC(cur);
-  const f = fmtCel(d); if (f !== e.target.value) e.target.value = f; paintSheet();
+  const f = fmtCel(d); if (f !== e.target.value) e.target.value = f; closeArm = 0; paintSheet(); paintHint();
 });
 $('#shNota').addEventListener('input', e => { cur.nota = e.target.value; touchC(cur); });
 $$('.stepper button').forEach(b => b.addEventListener('click', () => {
@@ -291,7 +334,7 @@ $('#shBorrar').onclick = () => {
   delArm = 0;
   if (cur.de_lista) Object.assign(cur, { celular:'', fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null });
   else cur.eliminado = true;
-  touchC(cur); closeSheet(); toast('Listo');
+  touchC(cur); closeSheet(true); toast('Listo');
 };
 
 /* ---------- RESUMEN ---------- */
