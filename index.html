@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut">
+<meta name="theme-color" content="#16130f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Fotos de Grado</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- PIN -->
+<section id="lock" class="screen lock">
+  <div class="lock-inner">
+    <div class="brand">Fotos de Grado</div>
+    <p class="muted">Ingresa el PIN</p>
+    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="pad">
+      <button>1</button><button>2</button><button>3</button>
+      <button>4</button><button>5</button><button>6</button>
+      <button>7</button><button>8</button><button>9</button>
+      <button class="pad-ghost" data-k="info">Precios</button><button>0</button><button class="pad-ghost" data-k="del" aria-label="Borrar">⌫</button>
+    </div>
+  </div>
+</section>
+
+<!-- INFO (cliente) -->
+<section id="info" class="screen info hidden">
+  <div class="info-inner">
+    <div class="info-top">
+      <div class="brand light">Fotos de Grado</div>
+      <button class="info-exit" id="infoExit">Salir</button>
+    </div>
+    <h1 class="info-title">Precios</h1>
+    <div class="price-card">
+      <div class="price-row"><span>1 foto individual</span><b>$15.000</b></div>
+      <div class="price-row"><span>2 o más fotos individuales</span><b>$12.000 <small>c/u</small></b></div>
+      <div class="price-row"><span>Foto grupal <small>(4 personas o más)</small></span><b>$10.000 <small>por foto</small></b></div>
+    </div>
+    <div class="info-examples">
+      <div><span>Ejemplo</span> 1 foto = <b>$15.000</b></div>
+      <div><span>Ejemplo</span> 3 fotos = 3 × $12.000 = <b>$36.000</b></div>
+      <div><span>Grupal</span> la paga quien la pide</div>
+    </div>
+    <div class="info-grid">
+      <div class="info-box"><div class="k">Entrega</div><div class="v" id="infoEntrega">4 días</div><div class="s" id="infoEntregaFecha"></div></div>
+      <div class="info-box"><div class="k">Pago</div><div class="v">Ahora o al recibir</div><div class="s">Las fotos se entregan con el pago completo</div></div>
+    </div>
+    <div class="info-box wide"><div class="k">Medios de pago</div><div class="v" id="infoPago">Efectivo o transferencia</div></div>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app" class="screen app hidden">
+  <header class="top">
+    <div class="top-l">
+      <div class="ev" id="evName">Evento</div>
+      <div class="sync" id="sync"><i></i><span>Guardado</span></div>
+    </div>
+    <button class="btn-chip" id="btnShowInfo">Mostrar precios</button>
+  </header>
+
+  <!-- LISTA -->
+  <main id="tabLista" class="tab">
+    <div class="search-wrap">
+      <input id="q" type="search" placeholder="Buscar nombre…" autocomplete="off" enterkeyhint="search">
+      <button id="qClear" class="q-clear hidden" aria-label="Limpiar">×</button>
+    </div>
+    <div class="chips" id="chips">
+      <button data-f="todos" class="on">Todos <b></b></button>
+      <button data-f="fotos">Con fotos <b></b></button>
+      <button data-f="debe">Deben <b></b></button>
+      <button data-f="pagado">Pagados <b></b></button>
+    </div>
+    <ul class="list" id="list"></ul>
+    <button class="fab" id="fab">+ Persona</button>
+  </main>
+
+  <!-- RESUMEN -->
+  <main id="tabResumen" class="tab hidden">
+    <div class="pad-x">
+      <div class="kpis" id="kpis"></div>
+      <h3 class="sec">Deben</h3>
+      <ul class="mini" id="deudores"></ul>
+      <h3 class="sec">Exportar</h3>
+      <div class="row-btns">
+        <button class="btn" id="btnCsv">Descargar CSV</button>
+        <button class="btn" id="btnCopy">Copiar tabla</button>
+      </div>
+      <h3 class="sec">Evento</h3>
+      <div class="form">
+        <label>Nombre<input id="cfgNombre"></label>
+        <div class="two">
+          <label>Fecha<input id="cfgFecha" type="date"></label>
+          <label>Días de entrega<input id="cfgDias" type="number" inputmode="numeric" min="0"></label>
+        </div>
+        <label>Medios de pago (se muestra en Precios)<input id="cfgPago" placeholder="Ej: Efectivo o Nequi 300 000 0000"></label>
+        <label>Cambiar de evento<select id="cfgEvento"></select></label>
+      </div>
+      <h3 class="sec">Nuevo evento</h3>
+      <div class="form">
+        <label>Nombre<input id="nvNombre" placeholder="Ej: Grado Colegio X"></label>
+        <label>Pega la lista de nombres (uno por línea)<textarea id="nvLista" rows="5"></textarea></label>
+        <button class="btn" id="btnNuevo">Crear evento</button>
+      </div>
+      <div class="row-btns end">
+        <button class="btn ghost" id="btnSync">Sincronizar ahora</button>
+        <button class="btn ghost" id="btnLock">Bloquear</button>
+      </div>
+    </div>
+  </main>
+
+  <nav class="nav">
+    <button data-t="Lista" class="on">Lista</button>
+    <button data-t="Resumen">Resumen</button>
+  </nav>
+</section>
+
+<!-- FICHA -->
+<div class="sheet-bg hidden" id="sheetBg"></div>
+<section class="sheet hidden" id="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div class="sh-head">
+    <input id="shNombre" class="sh-name" readonly>
+    <button class="x" id="shClose" aria-label="Cerrar">Listo</button>
+  </div>
+  <div class="sh-body">
+    <label class="lbl">Celular</label>
+    <div class="cel-row">
+      <input id="shCel" type="tel" inputmode="numeric" placeholder="300 000 0000" autocomplete="off">
+      <a id="shWa" class="wa" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+
+    <div class="step">
+      <div class="step-l"><b>Individuales</b><small id="shIndHint">1 = $15.000 · 2+ = $12.000 c/u</small></div>
+      <div class="stepper"><button data-s="ind" data-d="-1">−</button><output id="shInd">0</output><button data-s="ind" data-d="1">+</button></div>
+    </div>
+    <div class="step">
+      <div class="step-l"><b>Grupales</b><small>$10.000 c/u · paga esta persona</small></div>
+      <div class="stepper"><button data-s="grup" data-d="-1">−</button><output id="shGrup">0</output><button data-s="grup" data-d="1">+</button></div>
+    </div>
+
+    <div class="total">
+      <div><span>Total</span><b id="shTotal">$0</b></div>
+      <div><span>Pagado</span><b id="shAbono">$0</b></div>
+      <div><span>Debe</span><b id="shSaldo">$0</b></div>
+    </div>
+
+    <div class="pay">
+      <button id="payAll" class="pay-all">Pagó todo</button>
+      <button id="payPart">Abono</button>
+      <button id="payNone">Sin pago</button>
+    </div>
+    <div class="abono hidden" id="abonoRow">
+      <input id="abonoIn" type="tel" inputmode="numeric" placeholder="Valor del abono">
+      <button id="abonoOk" class="btn">Guardar</button>
+    </div>
+    <div class="metodo" id="metodo">
+      <button data-m="Efectivo">Efectivo</button>
+      <button data-m="Transferencia">Transferencia</button>
+    </div>
+
+    <div class="entrega">
+      <div><span>Entrega</span><b id="shEntrega">—</b></div>
+      <label class="chk"><input type="checkbox" id="shEntregado"> Entregadas</label>
+    </div>
+
+    <label class="lbl">Nota</label>
+    <input id="shNota" placeholder="Opcional">
+    <button class="link-danger" id="shBorrar">Quitar persona</button>
+  </div>
+</section>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

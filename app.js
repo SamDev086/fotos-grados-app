@@ -1,0 +1,339 @@
+(() => {
+'use strict';
+const SB_URL = 'https://latilrxgkcnnvxpqltgy.supabase.co';
+const SB_KEY = 'sb_publishable_E4T8Vx-YfYInRWeahN0Xzw__1XsXViH';
+const PIN_HASH = '67ce0531fb115fc2428d175640d086479cd6a58f5e60bb0f68c7a10923398948';
+const LS = 'fg_state_v1';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------- storage (localStorage with in-memory fallback) ---------- */
+let mem = {};
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return mem[k] ?? null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch { mem[k]=v; } },
+};
+const sess = {
+  get(k){ try { return sessionStorage.getItem(k); } catch { return mem['s_'+k] ?? null; } },
+  set(k,v){ try { sessionStorage.setItem(k,v); } catch { mem['s_'+k]=v; } },
+  del(k){ try { sessionStorage.removeItem(k); } catch { delete mem['s_'+k]; } },
+};
+
+/* ---------- state ---------- */
+const now = () => new Date().toISOString();
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() :
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)}));
+
+function seedState(){ return { eventos:{}, clientes:{}, dirtyE:[], dirtyC:[], ev:null, pin:null }; }
+function blankCliente(o){
+  return Object.assign({ celular:'', quiere:false, fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, eliminado:false }, o);
+}
+let st;
+try { st = JSON.parse(store.get(LS)) || seedState(); } catch { st = seedState(); }
+st.dirtyE = st.dirtyE || []; st.dirtyC = st.dirtyC || [];
+const save = () => store.set(LS, JSON.stringify(st));
+
+/* ---------- money ---------- */
+const precioInd = n => n <= 0 ? 0 : n === 1 ? 15000 : n * 12000;
+const total = c => precioInd(c.fotos_ind) + c.fotos_grup * 10000;
+const saldo = c => Math.max(0, total(c) - (c.abono||0));
+const money = v => '$' + Math.round(v).toLocaleString('es-CO');
+const estado = c => { const t = total(c); if (!t) return c.celular ? 'contacto' : 'nada'; return saldo(c) === 0 ? 'pagado' : 'debe'; };
+
+/* ---------- dates ---------- */
+const ev = () => st.eventos[st.ev] || { nombre:'Cargando…', fecha:new Date().toISOString().slice(0,10), dias_entrega:4, info_pago:'Efectivo o transferencia' };
+function entregaDate(c){
+  const e = ev(); const base = c && c.registrado_at ? new Date(c.registrado_at) : new Date(e.fecha + 'T12:00:00');
+  const d = new Date(base); d.setDate(d.getDate() + (Number(e.dias_entrega)||0)); return d;
+}
+const fmtDate = d => d.toLocaleDateString('es-CO', { weekday:'long', day:'numeric', month:'long' });
+
+/* ---------- normalize ---------- */
+const norm = s => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+
+/* ---------- mutations ---------- */
+function touchC(c){
+  c.quiere = total(c) > 0 || !!c.celular;
+  if (c.quiere && !c.registrado_at) c.registrado_at = now();
+  c.updated_at = now();
+  if (!st.dirtyC.includes(c.id)) st.dirtyC.push(c.id);
+  save(); scheduleSync();
+}
+function touchE(e){ e.updated_at = now(); if (!st.dirtyE.includes(e.id)) st.dirtyE.push(e.id); save(); scheduleSync(); }
+
+/* ---------- sync ---------- */
+let syncTimer = null, syncing = false, lastErr = null;
+function setSync(){
+  const el = $('#sync'), n = st.dirtyC.length + st.dirtyE.length;
+  el.classList.remove('pend','off');
+  if (lastErr === 'pin') { el.classList.add('off'); el.lastChild.textContent = 'PIN no válido en servidor'; return; }
+  if (!navigator.onLine || lastErr) { el.classList.add(n ? 'off' : 'pend'); el.lastChild.textContent = n ? `Sin conexión · ${n} por subir` : 'Sin conexión'; return; }
+  if (n || syncing) { el.classList.add('pend'); el.lastChild.textContent = 'Guardando…'; return; }
+  el.lastChild.textContent = 'Guardado en la nube';
+}
+function scheduleSync(ms=800){ clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); setSync(); }
+async function rpc(fn, body){
+  const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 12000);
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method:'POST', signal:ctl.signal,
+      headers:{ apikey:SB_KEY, Authorization:`Bearer ${SB_KEY}`, 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+    const j = await r.json().catch(()=>null);
+    if (!r.ok) { const e = new Error(j?.message||r.status); e.pin = j?.code === '28000'; throw e; }
+    return j;
+  } finally { clearTimeout(to); }
+}
+async function sync(){
+  if (syncing || !st.pin) return; syncing = true; setSync();
+  const t0 = now();
+  try {
+    const dE = [...st.dirtyE], dC = [...st.dirtyC];
+    if (dE.length || dC.length) {
+      await rpc('fg_push', { p_pin:st.pin, p_eventos:dE.map(id=>st.eventos[id]).filter(Boolean), p_clientes:dC.map(id=>st.clientes[id]).filter(Boolean) });
+      st.dirtyE = st.dirtyE.filter(id => !dE.includes(id) || st.eventos[id].updated_at > t0);
+      st.dirtyC = st.dirtyC.filter(id => !dC.includes(id) || st.clientes[id].updated_at > t0);
+    }
+    const data = await rpc('fg_pull', { p_pin:st.pin });
+    merge(data);
+    lastErr = null; save();
+  } catch (e) { lastErr = e.pin ? 'pin' : 'net'; if (!st.ev && !sheetOpen) render(); }
+  finally { syncing = false; setSync(); }
+}
+function merge(data){
+  let changed = false;
+  for (const e of data.eventos||[]) { const l = st.eventos[e.id]; if (!l || (!st.dirtyE.includes(e.id) && new Date(e.updated_at) >= new Date(l.updated_at))) { st.eventos[e.id] = e; changed = true; } }
+  for (const c of data.clientes||[]) { const l = st.clientes[c.id]; if (!l || (!st.dirtyC.includes(c.id) && new Date(c.updated_at) >= new Date(l.updated_at))) { st.clientes[c.id] = blankCliente(c); changed = true; } }
+  if (!st.eventos[st.ev]) st.ev = Object.values(st.eventos).filter(e=>!e.eliminado).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0]?.id || null;
+  if (!sheetOpen) render();
+}
+window.addEventListener('online', () => { lastErr = null; scheduleSync(100); });
+window.addEventListener('offline', setSync);
+setInterval(() => { if (sess.get('ok')) sync(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sess.get('ok')) sync(); });
+
+/* ---------- PIN ---------- */
+let pinBuf = '', lockReturn = 'app';
+async function sha(s){
+  if (crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+  return null;
+}
+function drawDots(){ $$('#pinDots i').forEach((d,i)=>d.classList.toggle('f', i < pinBuf.length)); }
+$('#pad').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k === 'info') return showInfo(true);
+  if (b.dataset.k === 'del') { pinBuf = pinBuf.slice(0,-1); return drawDots(); }
+  if (pinBuf.length >= 4) return;
+  pinBuf += b.textContent.trim(); drawDots();
+  if (pinBuf.length === 4) {
+    const h = await sha('fg-salt-' + pinBuf);
+    const ok = h ? h === PIN_HASH : pinBuf === '2907';
+    if (ok) { st.pin = pinBuf; save(); sess.set('ok','1'); pinBuf=''; drawDots(); openApp(); sync(); }
+    else { const d=$('#pinDots'); d.classList.add('err'); if (navigator.vibrate) navigator.vibrate(120); setTimeout(()=>{d.classList.remove('err'); pinBuf=''; drawDots();}, 380); }
+  }
+});
+function showScreen(id){ ['lock','info','app'].forEach(s => $('#'+s).classList.toggle('hidden', s!==id)); window.scrollTo(0,0); }
+function openApp(){ showScreen('app'); render(); }
+function lock(){ sess.del('ok'); showScreen('lock'); }
+
+/* ---------- INFO ---------- */
+function showInfo(){
+  const e = ev();
+  $('#infoEntrega').textContent = `${e.dias_entrega} días`;
+  $('#infoEntregaFecha').textContent = 'Si te tomas hoy: ' + fmtDate(entregaDate(null));
+  $('#infoPago').textContent = e.info_pago || 'Efectivo o transferencia';
+  sess.del('ok'); showScreen('info');
+}
+$('#infoExit').onclick = () => showScreen('lock');
+$('#btnShowInfo').onclick = showInfo;
+
+/* ---------- LIST ---------- */
+let filtro = 'todos', q = '';
+const clientesEv = () => Object.values(st.clientes).filter(c => c.evento_id === st.ev && !c.eliminado)
+  .sort((a,b) => (a.de_lista===b.de_lista ? 0 : a.de_lista ? -1 : 1) || (a.orden||1e9)-(b.orden||1e9) || a.nombre.localeCompare(b.nombre));
+function passF(c,f){ const s = estado(c); return f==='todos' || (f==='fotos' && total(c)>0) || (f==='debe' && s==='debe') || (f==='pagado' && s==='pagado'); }
+function render(){
+  const e = ev(); $('#evName').textContent = e.nombre;
+  const all = clientesEv();
+  $$('#chips button').forEach(b => { b.classList.toggle('on', b.dataset.f===filtro); b.querySelector('b').textContent = all.filter(c=>passF(c,b.dataset.f)).length; });
+  const qq = norm(q).trim().split(/\s+/).filter(Boolean);
+  const rows = all.filter(c => passF(c,filtro) && qq.every(t => norm(c.nombre).includes(t) || (c.celular||'').includes(t)));
+  const ul = $('#list');
+  if (!st.ev) { ul.innerHTML = `<li class="empty">${lastErr ? 'Sin conexión. Conéctate a internet una vez para descargar la lista.' : 'Descargando la lista…'}</li>`; setSync(); return; }
+  if (!rows.length) {
+    ul.innerHTML = `<li class="empty">${q ? `No hay nadie con “${esc(q)}”.<br><button class="btn" id="addFromQ">Agregar “${esc(q)}”</button>` : 'Nadie en este filtro.'}</li>`;
+    const a = $('#addFromQ'); if (a) a.onclick = () => addPersona(q);
+  } else {
+    ul.innerHTML = rows.map(c => {
+      const s = estado(c), t = total(c), parts = [];
+      if (c.fotos_ind) parts.push(`${c.fotos_ind} ind`); if (c.fotos_grup) parts.push(`${c.fotos_grup} grup`);
+      if (t) parts.push(money(t)); if (c.celular) parts.push(fmtCel(c.celular));
+      const tag = s==='debe' ? `<span class="tag debe">Debe ${money(saldo(c))}</span>` : s==='pagado' ? `<span class="tag pagado">Pagado</span>` : !c.de_lista ? `<span class="tag ext">Externo</span>` : '';
+      return `<li class="item ${s}" data-id="${c.id}"><span class="n">${c.de_lista ? c.orden : '+'}</span><div class="m"><div class="nm">${esc(c.nombre)}</div>${parts.length?`<div class="sub">${parts.join(' · ')}</div>`:''}</div>${tag}</li>`;
+    }).join('');
+  }
+  setSync();
+  if (!$('#tabResumen').classList.contains('hidden')) renderResumen();
+}
+$('#list').addEventListener('click', e => { const li = e.target.closest('.item'); if (li) openSheet(li.dataset.id); });
+$('#q').addEventListener('input', e => { q = e.target.value; $('#qClear').classList.toggle('hidden', !q); render(); });
+$('#qClear').onclick = () => { q=''; $('#q').value=''; $('#qClear').classList.add('hidden'); render(); $('#q').focus(); };
+$('#chips').addEventListener('click', e => { const b=e.target.closest('button'); if (b) { filtro=b.dataset.f; render(); } });
+$('#fab').onclick = () => addPersona('');
+function addPersona(nombre){
+  if (!st.ev) return toast('Espera a que cargue la lista');
+  const c = blankCliente({ id:uid(), evento_id:st.ev, orden:null, nombre:nombre.trim() || 'Nueva persona', de_lista:false, updated_at:now() });
+  st.clientes[c.id] = c; touchC(c); openSheet(c.id, true);
+}
+const esc = s => (s||'').replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const fmtCel = s => { const d=(s||'').replace(/\D/g,''); return d.length===10 ? `${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}` : d; };
+
+/* ---------- SHEET ---------- */
+let cur = null, sheetOpen = false;
+function openSheet(id, isNew){
+  cur = st.clientes[id]; sheetOpen = true;
+  $('#sheet').classList.remove('hidden'); $('#sheetBg').classList.remove('hidden');
+  $('#sheet').scrollTop = 0;
+  const n = $('#shNombre'); n.value = cur.nombre; n.readOnly = cur.de_lista;
+  $('#shCel').value = fmtCel(cur.celular);
+  $('#shNota').value = cur.nota || '';
+  $('#abonoRow').classList.add('hidden');
+  $('#shBorrar').textContent = cur.de_lista ? 'Borrar datos de esta persona' : 'Quitar persona';
+  paintSheet();
+  setTimeout(() => { if (isNew) { n.focus(); n.select(); } else if (!cur.celular) $('#shCel').focus(); }, 60);
+}
+function paintSheet(){
+  const c = cur, t = total(c), s = saldo(c);
+  $('#shInd').textContent = c.fotos_ind; $('#shGrup').textContent = c.fotos_grup;
+  $('#shIndHint').textContent = c.fotos_ind >= 1 ? `${c.fotos_ind} × ${money(c.fotos_ind===1?15000:12000)} = ${money(precioInd(c.fotos_ind))}` : '1 = $15.000 · 2+ = $12.000 c/u';
+  $('#shTotal').textContent = money(t); $('#shAbono').textContent = money(c.abono||0);
+  const sEl = $('#shSaldo'); sEl.textContent = money(s); sEl.className = t && !s ? 'zero' : s ? 'neg' : '';
+  $('#payAll').classList.toggle('sel', t>0 && s===0);
+  $('#payPart').classList.toggle('sel', (c.abono||0)>0 && s>0);
+  $('#payNone').classList.toggle('sel', !(c.abono||0) && t>0);
+  $$('#metodo button').forEach(b => b.classList.toggle('on', b.dataset.m===c.metodo));
+  $('#metodo').classList.toggle('hidden', !(c.abono>0));
+  $('#shEntrega').textContent = t ? fmtDate(entregaDate(c)) : '—';
+  $('#shEntregado').checked = !!c.entregado;
+  const cel = (c.celular||'').replace(/\D/g,''); const wa = $('#shWa');
+  wa.classList.toggle('dis', cel.length < 10);
+  if (cel.length >= 10) wa.href = `https://wa.me/${cel.length===10?'57'+cel:cel}?text=${encodeURIComponent(waMsg(c))}`;
+}
+function waMsg(c){
+  const nombre = primerNombre(c);
+  const items = []; if (c.fotos_ind) items.push(`${c.fotos_ind} foto${c.fotos_ind>1?'s':''} individual${c.fotos_ind>1?'es':''} (${money(precioInd(c.fotos_ind))})`);
+  if (c.fotos_grup) items.push(`${c.fotos_grup} foto${c.fotos_grup>1?'s':''} grupal${c.fotos_grup>1?'es':''} (${money(c.fotos_grup*10000)})`);
+  const t = total(c), s = saldo(c);
+  let m = `Hola ${nombre}, quedó registrado tu pedido de fotos (${ev().nombre}).`;
+  if (items.length) m += `\n\n${items.join('\n')}\nTotal: ${money(t)}`;
+  if (t) m += s ? (c.abono ? `\nAbonado: ${money(c.abono)}\nPendiente: ${money(s)}` : `\nPendiente por pagar: ${money(s)}`) : `\nPago: completo. ¡Gracias!`;
+  if (t) m += `\n\nTus fotos estarán listas el ${fmtDate(entregaDate(c))}.`;
+  if (s) m += ` Se entregan con el pago completo.`;
+  return m;
+}
+function primerNombre(c){
+  const w = c.nombre.trim().split(/\s+/); if (!c.de_lista || w.length < 3) return w[0];
+  let i = 0; const skip = () => { if (/^(de|del)$/i.test(w[i])) { i++; if (/^(la|los|las)$/i.test(w[i])) i++; } i++; };
+  skip(); skip(); return w[i] || w[0];
+}
+const cap = s => s ? s[0].toUpperCase()+s.slice(1).toLowerCase() : s;
+function closeSheet(){
+  sheetOpen = false; $('#sheet').classList.add('hidden'); $('#sheetBg').classList.add('hidden');
+  if (cur && !cur.de_lista && !cur.nombre.trim()) { cur.nombre = 'Sin nombre'; touchC(cur); }
+  cur = null; render();
+}
+$('#shClose').onclick = closeSheet; $('#sheetBg').onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key==='Escape' && sheetOpen) closeSheet(); });
+$('#shNombre').addEventListener('input', e => { if (!cur.de_lista) { cur.nombre = e.target.value; touchC(cur); } });
+$('#shCel').addEventListener('input', e => {
+  const d = e.target.value.replace(/\D/g,'').slice(0,12); cur.celular = d; touchC(cur);
+  const f = fmtCel(d); if (f !== e.target.value) e.target.value = f; paintSheet();
+});
+$('#shNota').addEventListener('input', e => { cur.nota = e.target.value; touchC(cur); });
+$$('.stepper button').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.s==='ind' ? 'fotos_ind' : 'fotos_grup';
+  const wasPaid = total(cur)>0 && saldo(cur)===0;
+  cur[k] = Math.max(0, (cur[k]||0) + Number(b.dataset.d));
+  if (cur.abono > total(cur)) cur.abono = total(cur);
+  touchC(cur); paintSheet();
+  if (wasPaid && saldo(cur)>0) toast('Cambió el total: ahora debe ' + money(saldo(cur)));
+  if (navigator.vibrate) navigator.vibrate(15);
+}));
+$('#payAll').onclick = () => { if (!total(cur)) return toast('Primero agrega las fotos'); cur.abono = total(cur); if (!cur.metodo) cur.metodo='Efectivo'; $('#abonoRow').classList.add('hidden'); touchC(cur); paintSheet(); toast('Pago completo registrado'); };
+$('#payNone').onclick = () => { cur.abono = 0; cur.metodo = null; $('#abonoRow').classList.add('hidden'); touchC(cur); paintSheet(); };
+$('#payPart').onclick = () => { if (!total(cur)) return toast('Primero agrega las fotos'); $('#abonoRow').classList.toggle('hidden'); const i=$('#abonoIn'); i.value = cur.abono ? cur.abono.toLocaleString('es-CO') : ''; i.focus(); };
+$('#abonoIn').addEventListener('input', e => { const d=e.target.value.replace(/\D/g,''); e.target.value = d ? Number(d).toLocaleString('es-CO') : ''; });
+const saveAbono = () => { const v = Number($('#abonoIn').value.replace(/\D/g,''))||0; cur.abono = Math.min(v, total(cur)); if (cur.abono && !cur.metodo) cur.metodo='Efectivo'; $('#abonoRow').classList.add('hidden'); touchC(cur); paintSheet(); toast('Abono de ' + money(cur.abono)); };
+$('#abonoOk').onclick = saveAbono;
+$('#abonoIn').addEventListener('keydown', e => { if (e.key==='Enter') saveAbono(); });
+$('#metodo').addEventListener('click', e => { const b=e.target.closest('button'); if (b) { cur.metodo=b.dataset.m; touchC(cur); paintSheet(); } });
+$('#shEntregado').onchange = e => { cur.entregado = e.target.checked; touchC(cur); };
+let delArm = 0;
+$('#shBorrar').onclick = () => {
+  if (Date.now() - delArm > 3000) { delArm = Date.now(); return toast('Toca otra vez para confirmar'); }
+  delArm = 0;
+  if (cur.de_lista) Object.assign(cur, { celular:'', fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null });
+  else cur.eliminado = true;
+  touchC(cur); closeSheet(); toast('Listo');
+};
+
+/* ---------- RESUMEN ---------- */
+$$('.nav button').forEach(b => b.onclick = () => {
+  $$('.nav button').forEach(x=>x.classList.toggle('on', x===b));
+  $('#tabLista').classList.toggle('hidden', b.dataset.t!=='Lista');
+  $('#tabResumen').classList.toggle('hidden', b.dataset.t!=='Resumen');
+  window.scrollTo(0,0); render();
+});
+function renderResumen(){
+  const all = clientesEv(), con = all.filter(c=>total(c)>0);
+  const T = con.reduce((a,c)=>a+total(c),0), P = con.reduce((a,c)=>a+Math.min(c.abono||0,total(c)),0);
+  const ind = con.reduce((a,c)=>a+c.fotos_ind,0), grp = con.reduce((a,c)=>a+c.fotos_grup,0);
+  $('#kpis').innerHTML = [
+    ['Total esperado', money(T), 'big'], ['Cobrado', money(P)], ['Pendiente', money(T-P)],
+    ['Clientes', con.length], ['Con contacto', all.filter(c=>c.celular).length],
+    ['Fotos individuales', ind], ['Fotos grupales', grp],
+  ].map(([k,v,cl]) => `<div class="kpi ${cl||''}"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  const deb = con.filter(c=>saldo(c)>0);
+  $('#deudores').innerHTML = deb.length ? deb.map(c=>`<li data-id="${c.id}"><span>${esc(c.nombre)}</span><b>${money(saldo(c))}</b></li>`).join('') : '<li class="none">Nadie debe por ahora.</li>';
+  const e = ev();
+  $('#cfgNombre').value = e.nombre; $('#cfgFecha').value = e.fecha; $('#cfgDias').value = e.dias_entrega; $('#cfgPago').value = e.info_pago||'';
+  $('#cfgEvento').innerHTML = Object.values(st.eventos).filter(x=>!x.eliminado).sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(x=>`<option value="${x.id}" ${x.id===st.ev?'selected':''}>${esc(x.nombre)}</option>`).join('');
+}
+$('#deudores').addEventListener('click', e => { const li=e.target.closest('li[data-id]'); if (li) openSheet(li.dataset.id); });
+$('#cfgNombre').onchange = e => { ev().nombre = e.target.value.trim()||ev().nombre; touchE(ev()); render(); };
+$('#cfgFecha').onchange = e => { if (e.target.value) { ev().fecha = e.target.value; touchE(ev()); } };
+$('#cfgDias').onchange = e => { ev().dias_entrega = Math.max(0, parseInt(e.target.value)||0); touchE(ev()); };
+$('#cfgPago').onchange = e => { ev().info_pago = e.target.value.trim(); touchE(ev()); };
+$('#cfgEvento').onchange = e => { st.ev = e.target.value; save(); render(); toast('Evento: ' + ev().nombre); };
+$('#btnNuevo').onclick = () => {
+  const nombre = $('#nvNombre').value.trim(); const lines = $('#nvLista').value.split('\n').map(s=>s.replace(/^\s*\d+[\.\)\-\s]+/,'').trim()).filter(Boolean);
+  if (!nombre) return toast('Escribe el nombre del evento');
+  const id = uid(), hoy = new Date(); const f = `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
+  st.eventos[id] = { id, nombre, fecha:f, dias_entrega:ev().dias_entrega, info_pago:ev().info_pago, updated_at:now(), eliminado:false }; touchE(st.eventos[id]);
+  lines.forEach((n,i) => { const c = blankCliente({ id:uid(), evento_id:id, orden:i+1, nombre:titleCase(n), de_lista:true, updated_at:now() }); st.clientes[c.id]=c; st.dirtyC.push(c.id); });
+  st.ev = id; save(); scheduleSync(); $('#nvNombre').value=''; $('#nvLista').value=''; render(); toast(`Evento creado con ${lines.length} nombres`);
+};
+const titleCase = s => s.toLowerCase().split(/\s+/).map((w,i)=>(i>0&&['de','la','del','los'].includes(w))?w:w[0].toUpperCase()+w.slice(1)).join(' ');
+function tabla(){
+  const rows = [['N°','Nombre','Celular','Fotos ind','Fotos grup','Total','Pagado','Debe','Método','Entrega','Entregadas','Nota']];
+  clientesEv().filter(c=>total(c)>0||c.celular).forEach(c => rows.push([c.de_lista?c.orden:'+', c.nombre, c.celular, c.fotos_ind, c.fotos_grup, total(c), c.abono||0, saldo(c), c.metodo||'', total(c)?entregaDate(c).toLocaleDateString('es-CO'):'', c.entregado?'Sí':'No', c.nota||'']));
+  return rows;
+}
+$('#btnCsv').onclick = () => {
+  const csv = '\ufeff' + tabla().map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download = `${ev().nombre.replace(/[^\w\- ]+/g,'').trim()||'fotos'}.csv`; document.body.appendChild(a); a.click(); a.remove();
+};
+$('#btnCopy').onclick = async () => {
+  const txt = tabla().map(r=>r.join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Tabla copiada. Pégala en Excel'); }
+  catch { toast('No se pudo copiar en este navegador'); }
+};
+$('#btnSync').onclick = async () => { lastErr=null; await sync(); toast(lastErr ? 'Sin conexión. Se subirá luego' : 'Sincronizado'); };
+$('#btnLock').onclick = lock;
+
+/* ---------- toast ---------- */
+let tt; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(tt); tt=setTimeout(()=>t.classList.add('hidden'),2200); }
+
+/* ---------- boot ---------- */
+if (sess.get('ok') && st.pin) { openApp(); sync(); } else showScreen('lock');
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
