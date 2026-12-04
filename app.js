@@ -138,7 +138,7 @@ function lock(){ sess.del('ok'); showScreen('lock'); }
 function showInfo(){
   const e = ev();
   $('#infoEntrega').textContent = `${e.dias_entrega} días`;
-  $('#infoEntregaFecha').textContent = 'Si te tomas hoy: ' + fmtDate(entregaDate(null));
+  $('#infoEntregaFecha').textContent = `${e.dias_entrega} días · si te tomas hoy, el ${fmtDate(entregaDate(null))}`;
   $('#infoPago').textContent = e.info_pago || 'Efectivo o transferencia';
   sess.del('ok'); showScreen('info');
 }
@@ -153,6 +153,11 @@ function passF(c,f){ const s = estado(c); return f==='todos' || (f==='fotos' && 
 function render(){
   const e = ev(); $('#evName').textContent = e.nombre;
   const all = clientesEv();
+  const conP = all.filter(c=>total(c)>0).sort((a,b)=>(b.registrado_at||'').localeCompare(a.registrado_at||''));
+  $('#stack').innerHTML = conP.length ? conP.slice(0,4).map(c=>avatar(c)).join('') + (conP.length>4?`<span class="more">+${conP.length-4}</span>`:'')
+    : `<span class="empty-st">Aún sin pedidos</span>`;
+  $('#topTotal').textContent = money(conP.reduce((a,c)=>a+total(c),0));
+  $('#topSub').textContent = `${conP.length} pedido${conP.length===1?'':'s'} · ${all.length} personas`;
   $$('#chips button').forEach(b => { b.classList.toggle('on', b.dataset.f===filtro); b.querySelector('b').textContent = all.filter(c=>passF(c,b.dataset.f)).length; });
   const qq = norm(q).trim().split(/\s+/).filter(Boolean);
   const rows = all.filter(c => passF(c,filtro) && qq.every(t => norm(c.nombre).includes(t) || (c.celular||'').includes(t)));
@@ -164,14 +169,15 @@ function render(){
   } else {
     ul.innerHTML = rows.map(c => {
       const s = estado(c), t = total(c), parts = [];
+      if (!c.de_lista) parts.push('Externo');
       if (c.fotos_ind) parts.push(`${c.fotos_ind} ind`); if (c.fotos_grup) parts.push(`${c.fotos_grup} grup`);
-      if (c.celular) parts.push(fmtCel(c.celular));
-      if (!c.de_lista) parts.unshift('Externo');
-      const amt = s==='debe' ? `<div class="amt"><b>${money(saldo(c))}</b><small>debe</small></div>`
-                : s==='pagado' ? `<div class="amt"><b>${money(t)}</b><small>pagado</small></div>` : '<span></span>';
-      const has = t>0 || c.celular ? ' has' : '';
-      const n = c.de_lista ? String(c.orden).padStart(2,'0') : '+';
-      return `<li class="item ${s}${has}" data-id="${c.id}"><span class="n">${n}</span><div class="m"><div class="nm">${esc(c.nombre)}</div>${parts.length?`<div class="sub">${parts.join(' · ')}</div>`:''}</div>${amt}</li>`;
+      const has = t>0 || c.celular;
+      const subHtml = parts.length || c.celular ? `<div class="sub">${parts.map(x=>`<span>${x}</span>`).join('<i class="dot"></i>')}${c.celular?`${parts.length?'<i class="dot"></i>':''}<span class="ph">${fmtCel(c.celular)}</span>`:''}</div>`
+                    : `<div class="num">N° ${String(c.orden||0).padStart(2,'0')}</div>`;
+      const amt = s==='debe' ? `<div class="amt"><b>${money(saldo(c))}</b><span class="pill">Debe</span></div>`
+                : s==='pagado' ? `<div class="amt"><b>${money(t)}</b><span class="pill">Pagado</span></div>`
+                : `<span class="go"><svg class="ic"><use href="#i-chev"/></svg></span>`;
+      return `<li class="item ${s}${has?' has':''}" data-id="${c.id}">${avatar(c, !has)}<div class="m"><div class="nm">${esc(c.nombre)}</div>${subHtml}</div>${amt}</li>`;
     }).join('');
   }
   setSync();
@@ -197,6 +203,7 @@ function openSheet(id, isNew){
   $('#sheet').classList.remove('hidden'); $('#sheetBg').classList.remove('hidden');
   $('#sheet').scrollTop = 0;
   const n = $('#shNombre'); n.value = cur.nombre; n.readOnly = cur.de_lista;
+  paintAvatar();
   $('#shCel').value = fmtCel(cur.celular);
   $('#shNota').value = cur.nota || '';
   $('#abonoRow').classList.add('hidden');
@@ -238,6 +245,14 @@ function primerNombre(c){
   let i = 0; const skip = () => { if (/^(de|del)$/i.test(w[i])) { i++; if (/^(la|los|las)$/i.test(w[i])) i++; } i++; };
   skip(); skip(); return w[i] || w[0];
 }
+function initials(c){
+  const w = c.nombre.trim().split(/\s+/).filter(Boolean); if (!w.length) return '?';
+  if (!c.de_lista || w.length < 3) return (w[0][0] + (w[1]?w[1][0]:'')).toUpperCase();
+  return (primerNombre(c)[0] + w[0][0]).toUpperCase();
+}
+function hue(id){ let h=0; for (const ch of id) h=(h*31+ch.charCodeAt(0))|0; return Math.abs(h)%6; }
+function avatar(c, off){ return `<span class="av ${off?'off':'g'+hue(c.id)}">${esc(initials(c))}</span>`; }
+function paintAvatar(){ const a=$('#shAvatar'); a.className = 'av sh-avatar g'+hue(cur.id); a.textContent = initials(cur); }
 const cap = s => s ? s[0].toUpperCase()+s.slice(1).toLowerCase() : s;
 function closeSheet(){
   sheetOpen = false; $('#sheet').classList.add('hidden'); $('#sheetBg').classList.add('hidden');
@@ -246,7 +261,7 @@ function closeSheet(){
 }
 $('#shClose').onclick = closeSheet; $('#sheetBg').onclick = closeSheet;
 document.addEventListener('keydown', e => { if (e.key==='Escape' && sheetOpen) closeSheet(); });
-$('#shNombre').addEventListener('input', e => { if (!cur.de_lista) { cur.nombre = e.target.value; touchC(cur); } });
+$('#shNombre').addEventListener('input', e => { if (!cur.de_lista) { cur.nombre = e.target.value; touchC(cur); paintAvatar(); } });
 $('#shCel').addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g,'').slice(0,12); cur.celular = d; touchC(cur);
   const f = fmtCel(d); if (f !== e.target.value) e.target.value = f; paintSheet();
@@ -280,8 +295,8 @@ $('#shBorrar').onclick = () => {
 };
 
 /* ---------- RESUMEN ---------- */
-$$('.nav button').forEach(b => b.onclick = () => {
-  $$('.nav button').forEach(x=>x.classList.toggle('on', x===b));
+$$('.dock button[data-t]').forEach(b => b.onclick = () => {
+  $$('.dock button[data-t]').forEach(x=>x.classList.toggle('on', x===b));
   $('#tabLista').classList.toggle('hidden', b.dataset.t!=='Lista');
   $('#tabResumen').classList.toggle('hidden', b.dataset.t!=='Resumen');
   window.scrollTo(0,0); render();
@@ -292,16 +307,21 @@ function renderResumen(){
   const ind = con.reduce((a,c)=>a+c.fotos_ind,0), grp = con.reduce((a,c)=>a+c.fotos_grup,0);
   const pct = T ? Math.round(P / T * 100) : 0;
   $('#kpis').innerHTML = `
-    <p class="hero-k">Total esperado</p>
-    <p class="hero-v">${money(T)}</p>
-    <div class="progress" role="img" aria-label="Cobrado ${pct}%"><i style="width:${pct}%"></i></div>
-    <div class="split"><span class="ok">Cobrado <b>${money(P)}</b></span><span class="wn">Pendiente <b>${money(T-P)}</b></span></div>
-    <dl class="stats">${[
+    <div class="sum-hero">
+      <div class="donut" style="--p:${pct}"><div><span>${pct}%</span><small>cobrado</small></div></div>
+      <div style="flex:1;min-width:0;position:relative">
+        <p class="sum-k">Total esperado</p>
+        <p class="sum-v">${money(T)}</p>
+        <div class="sum-split"><p class="c"><i></i>Cobrado<b>${money(P)}</b></p><p class="pnd"><i></i>Pendiente<b>${money(T-P)}</b></p></div>
+      </div>
+    </div>
+    <div class="kpi-grid" style="margin-top:14px">${[
       ['Clientes', con.length], ['Con contacto', all.filter(c=>c.celular).length],
-      ['Individuales', ind], ['Grupales', grp],
-    ].map(([k,v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+      ['Fotos individuales', ind], ['Fotos grupales', grp],
+    ].map(([k,v]) => `<div class="kpi"><p class="k">${k}</p><p class="v">${v}</p></div>`).join('')}</div>`;
   const deb = con.filter(c=>saldo(c)>0);
-  $('#deudores').innerHTML = deb.length ? deb.map(c=>`<li data-id="${c.id}"><span>${esc(c.nombre)}</span><b>${money(saldo(c))}</b></li>`).join('') : '<li class="none">Nadie debe por ahora</li>';
+  $('#deudores').innerHTML = deb.length ? deb.map(c=>`<li data-id="${c.id}">${avatar(c)}<span class="n">${esc(c.nombre)}</span><b>${money(saldo(c))}</b></li>`).join('') : '<li class="none">Nadie debe por ahora</li>';
+  $('#debCount').textContent = deb.length ? `${deb.length} persona${deb.length>1?'s':''}` : '';
   const e = ev();
   $('#cfgNombre').value = e.nombre; $('#cfgFecha').value = e.fecha; $('#cfgDias').value = e.dias_entrega; $('#cfgPago').value = e.info_pago||'';
   $('#cfgEvento').innerHTML = Object.values(st.eventos).filter(x=>!x.eliminado).sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(x=>`<option value="${x.id}" ${x.id===st.ev?'selected':''}>${esc(x.nombre)}</option>`).join('');
@@ -338,6 +358,8 @@ $('#btnCopy').onclick = async () => {
 };
 $('#btnSync').onclick = async () => { lastErr=null; await sync(); toast(lastErr ? 'Sin conexión. Se subirá luego' : 'Sincronizado'); };
 $('#btnLock').onclick = lock;
+$('#btnLockTop').onclick = lock;
+$('#dockInfo').onclick = showInfo;
 
 /* ---------- toast ---------- */
 let tt; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(tt); tt=setTimeout(()=>t.classList.add('hidden'),2200); }

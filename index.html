@@ -3,29 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut">
-<meta name="theme-color" content="#141415">
+<meta name="theme-color" content="#1a1a1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Fotos de Grado</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.2 13.6c2.2.1 3.7 1.5 4.3 3.9"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.6-2h5.8l1.6 2h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+    <symbol id="i-wa" viewBox="0 0 24 24"><path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.6-2.4-2.9-5.5-3"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20v-4h-4"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></symbol>
+    <symbol id="i-del" viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12z"/><path d="m16 10-4 4m0-4 4 4"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  </defs>
+</svg>
 
 <!-- PIN -->
 <section id="lock" class="screen lock">
+  <div class="lock-glow" aria-hidden="true"></div>
   <div class="lock-inner">
+    <div class="lock-mark"><svg class="ic"><use href="#i-cam"/></svg></div>
     <p class="lock-title">Fotos de Grado</p>
-    <p class="lock-hint">PIN</p>
+    <p class="lock-hint">Ingresa tu PIN</p>
     <div class="pin-dots" id="pinDots" aria-live="polite"><i></i><i></i><i></i><i></i></div>
     <div class="pad" id="pad">
       <button>1</button><button>2</button><button>3</button>
       <button>4</button><button>5</button><button>6</button>
       <button>7</button><button>8</button><button>9</button>
-      <button class="pad-text" data-k="info">Precios</button><button>0</button><button class="pad-text" data-k="del" aria-label="Borrar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="m16 10-4 4m0-4 4 4"/></svg></button>
+      <button class="pad-text" data-k="info">Precios</button><button>0</button><button class="pad-text" data-k="del" aria-label="Borrar"><svg class="ic"><use href="#i-del"/></svg></button>
     </div>
   </div>
 </section>
@@ -34,35 +61,29 @@
 <section id="info" class="screen info hidden">
   <div class="info-inner">
     <div class="info-top">
+      <button class="ring dark" id="infoExit" aria-label="Salir"><svg class="ic"><use href="#i-back"/></svg></button>
       <span class="info-brand">Fotos de Grado</span>
-      <button class="info-exit" id="infoExit">Salir</button>
+      <span class="ring dark ghost" aria-hidden="true"><svg class="ic"><use href="#i-cam"/></svg></span>
     </div>
 
-    <h1 class="info-title">Precios</h1>
-    <dl class="prices">
-      <div><dt>1 foto individual</dt><dd>$15.000</dd></div>
-      <div><dt>2 o más individuales<small>cada una</small></dt><dd>$12.000</dd></div>
-      <div><dt>Foto grupal<small>4 personas o más · la paga quien la pide</small></dt><dd>$10.000</dd></div>
-    </dl>
-    <p class="example">3 fotos individuales = 3 × $12.000 = <b>$36.000</b></p>
+    <div class="hero-card">
+      <div class="hero-light" aria-hidden="true"></div>
+      <p class="hero-eyebrow">Sesión de grado</p>
+      <h1 class="hero-title">Tus fotos de grado, listas en <span id="infoEntrega">4 días</span></h1>
+      <div class="hero-tags"><span>Individuales</span><span>Grupales</span><span>Editadas</span></div>
+    </div>
+
+    <div class="price-list">
+      <div class="price"><div><p class="p-t">1 foto individual</p><p class="p-s">Una sola foto</p></div><p class="p-v">$15.000</p></div>
+      <div class="price feat"><div><p class="p-t">2 o más individuales</p><p class="p-s">Precio por cada foto</p></div><p class="p-v">$12.000<small>c/u</small></p></div>
+      <div class="price"><div><p class="p-t">Foto grupal</p><p class="p-s">4 personas o más · la paga quien la pide</p></div><p class="p-v">$10.000</p></div>
+    </div>
+    <p class="example">Ejemplo · 3 fotos = 3 × $12.000 = <b>$36.000</b></p>
 
     <div class="terms">
-      <div>
-        <p class="t-k">Entrega</p>
-        <p class="t-v" id="infoEntrega">4 días</p>
-        <p class="t-s" id="infoEntregaFecha"></p>
-      </div>
-      <div>
-        <p class="t-k">Pago</p>
-        <p class="t-v">Ahora o al recibir</p>
-        <p class="t-s">Las fotos se entregan con el pago completo</p>
-      </div>
-    </div>
-    <div class="terms single">
-      <div>
-        <p class="t-k">Medios de pago</p>
-        <p class="t-v" id="infoPago">Efectivo o transferencia</p>
-      </div>
+      <div class="term"><span class="ring dark sm"><svg class="ic"><use href="#i-cal"/></svg></span><div><p class="t-k">Entrega</p><p class="t-v" id="infoEntregaFecha"></p></div></div>
+      <div class="term"><span class="ring dark sm"><svg class="ic"><use href="#i-coins"/></svg></span><div><p class="t-k">Pago</p><p class="t-v">Ahora o al recibir · se entregan con el pago completo</p></div></div>
+      <div class="term"><span class="ring dark sm"><svg class="ic"><use href="#i-cash"/></svg></span><div><p class="t-k">Medios de pago</p><p class="t-v" id="infoPago">Efectivo o transferencia</p></div></div>
     </div>
   </div>
 </section>
@@ -70,22 +91,32 @@
 <!-- APP -->
 <section id="app" class="screen app hidden">
   <header class="top">
-    <div class="top-l">
-      <p class="ev" id="evName">Evento</p>
-      <p class="sync" id="sync"><i></i><span>Guardado</span></p>
+    <div class="top-row">
+      <button class="ring dark" id="btnLockTop" aria-label="Bloquear"><svg class="ic"><use href="#i-lock"/></svg></button>
+      <div class="top-c">
+        <p class="ev" id="evName">Evento</p>
+        <p class="sync" id="sync"><i></i><span>Guardado</span></p>
+      </div>
+      <button class="ring dark" id="btnShowInfo" aria-label="Mostrar precios"><svg class="ic"><use href="#i-tag"/></svg></button>
     </div>
-    <button class="top-btn" id="btnShowInfo">Mostrar precios</button>
+    <div class="top-meta">
+      <div class="stack" id="stack"></div>
+      <div class="top-money">
+        <p class="tm-v" id="topTotal">$0</p>
+        <p class="tm-k" id="topSub">0 pedidos</p>
+      </div>
+    </div>
   </header>
 
   <!-- LISTA -->
   <main id="tabLista" class="tab">
     <div class="tools">
       <div class="search">
-        <svg class="search-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Buscar" autocomplete="off" enterkeyhint="search" aria-label="Buscar por nombre o celular">
-        <button id="qClear" class="q-clear hidden" aria-label="Limpiar búsqueda"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <svg class="ic search-ic"><use href="#i-search"/></svg>
+        <input id="q" type="search" placeholder="Buscar" autocomplete="off" enterkeyhint="search" aria-label="Buscar">
+        <button id="qClear" class="q-clear hidden" aria-label="Limpiar búsqueda"><svg class="ic"><use href="#i-x"/></svg></button>
       </div>
-      <button class="add" id="fab" aria-label="Agregar persona que no está en la lista"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Persona</span></button>
+      <button class="fab-round" id="fab" aria-label="Agregar persona que no está en la lista"><svg class="ic"><use href="#i-plus"/></svg></button>
     </div>
     <div class="filters" id="chips" role="tablist">
       <button data-f="todos" class="on">Todos <b></b></button>
@@ -99,119 +130,123 @@
   <!-- RESUMEN -->
   <main id="tabResumen" class="tab hidden">
     <div class="page">
-      <section class="block" id="kpis"></section>
+      <section id="kpis"></section>
 
-      <section class="block">
-        <h2 class="h">Deben</h2>
+      <section class="panel">
+        <div class="panel-h"><h2>Deben</h2><span class="panel-k" id="debCount"></span></div>
         <ul class="debts" id="deudores"></ul>
       </section>
 
-      <section class="block">
-        <h2 class="h">Exportar</h2>
+      <section class="panel">
+        <div class="panel-h"><h2>Exportar</h2></div>
         <div class="actions">
-          <button class="btn" id="btnCsv">Descargar CSV</button>
-          <button class="btn secondary" id="btnCopy">Copiar tabla</button>
+          <button class="btn grad" id="btnCsv"><svg class="ic"><use href="#i-down"/></svg>Descargar CSV</button>
+          <button class="btn soft" id="btnCopy"><svg class="ic"><use href="#i-copy"/></svg>Copiar tabla</button>
         </div>
       </section>
 
-      <section class="block">
-        <h2 class="h">Evento</h2>
+      <section class="panel">
+        <div class="panel-h"><h2>Evento</h2></div>
         <div class="fields">
-          <label class="field">Nombre<input id="cfgNombre"></label>
+          <label class="field"><span>Nombre</span><input id="cfgNombre"></label>
           <div class="field-row">
-            <label class="field">Fecha<input id="cfgFecha" type="date"></label>
-            <label class="field">Días de entrega<input id="cfgDias" type="number" inputmode="numeric" min="0"></label>
+            <label class="field"><span>Fecha</span><input id="cfgFecha" type="date"></label>
+            <label class="field"><span>Días de entrega</span><input id="cfgDias" type="number" inputmode="numeric" min="0"></label>
           </div>
-          <label class="field">Medios de pago<input id="cfgPago" placeholder="Ej: Efectivo o Nequi 300 000 0000"><span class="help">Se muestra en la pantalla de precios</span></label>
-          <label class="field">Evento activo<select id="cfgEvento"></select></label>
+          <label class="field"><span>Medios de pago · se muestra en Precios</span><input id="cfgPago" placeholder="Ej: Efectivo o Nequi 300 000 0000"></label>
+          <label class="field"><span>Evento activo</span><select id="cfgEvento"></select></label>
         </div>
       </section>
 
-      <section class="block">
-        <h2 class="h">Nuevo evento</h2>
+      <section class="panel">
+        <div class="panel-h"><h2>Nuevo evento</h2></div>
         <div class="fields">
-          <label class="field">Nombre<input id="nvNombre" placeholder="Ej: Grado Colegio X"></label>
-          <label class="field">Lista de nombres<textarea id="nvLista" rows="5" placeholder="Un nombre por línea"></textarea></label>
+          <label class="field"><span>Nombre</span><input id="nvNombre" placeholder="Ej: Grado Colegio X"></label>
+          <label class="field"><span>Lista de nombres</span><textarea id="nvLista" rows="5" placeholder="Un nombre por línea"></textarea></label>
         </div>
-        <div class="actions"><button class="btn" id="btnNuevo">Crear evento</button></div>
+        <div class="actions"><button class="btn dark" id="btnNuevo"><svg class="ic"><use href="#i-plus"/></svg>Crear evento</button></div>
       </section>
 
-      <section class="block quiet">
-        <button class="text-btn" id="btnSync">Sincronizar ahora</button>
-        <button class="text-btn" id="btnLock">Bloquear</button>
-      </section>
+      <div class="foot-actions">
+        <button class="pill-btn" id="btnSync"><svg class="ic"><use href="#i-sync"/></svg>Sincronizar</button>
+        <button class="pill-btn" id="btnLock"><svg class="ic"><use href="#i-lock"/></svg>Bloquear</button>
+      </div>
     </div>
   </main>
 
-  <nav class="nav">
-    <button data-t="Lista" class="on">Lista</button>
-    <button data-t="Resumen">Resumen</button>
+  <nav class="dock" aria-label="Secciones">
+    <button data-t="Lista" class="on" aria-label="Lista"><svg class="ic"><use href="#i-list"/></svg><span>Lista</span></button>
+    <button data-t="Resumen" aria-label="Resumen"><svg class="ic"><use href="#i-chart"/></svg><span>Resumen</span></button>
+    <button id="dockInfo" aria-label="Precios"><svg class="ic"><use href="#i-tag"/></svg></button>
   </nav>
 </section>
 
 <!-- FICHA -->
 <div class="sheet-bg hidden" id="sheetBg"></div>
 <section class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shNombre">
-  <div class="sh-head">
-    <input id="shNombre" class="sh-name" readonly aria-label="Nombre">
-    <button class="sh-done" id="shClose">Listo</button>
-  </div>
-
-  <div class="sh-sec">
-    <label class="sh-label" for="shCel">Celular</label>
+  <div class="sh-top">
+    <div class="grab"></div>
+    <div class="sh-row">
+      <span class="sh-avatar" id="shAvatar">VB</span>
+      <input id="shNombre" class="sh-name" readonly aria-label="Nombre">
+      <button class="ring dark" id="shClose" aria-label="Listo"><svg class="ic"><use href="#i-check"/></svg></button>
+    </div>
     <div class="cel">
-      <input id="shCel" type="tel" inputmode="numeric" placeholder="300 000 0000" autocomplete="off">
-      <a id="shWa" class="wa" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.6z"/></svg>WhatsApp</a>
+      <input id="shCel" type="tel" inputmode="numeric" placeholder="Celular · 300 000 0000" autocomplete="off" aria-label="Celular">
+      <a id="shWa" class="wa" target="_blank" rel="noopener" aria-label="Enviar WhatsApp"><svg class="ic"><use href="#i-wa"/></svg></a>
     </div>
   </div>
 
-  <div class="sh-sec counts">
-    <div class="count">
-      <div class="count-l"><p class="count-t">Individuales</p><p class="count-s" id="shIndHint">1 = $15.000 · 2+ = $12.000 c/u</p></div>
-      <div class="stepper"><button data-s="ind" data-d="-1" aria-label="Quitar individual">−</button><output id="shInd">0</output><button data-s="ind" data-d="1" aria-label="Sumar individual">+</button></div>
+  <div class="sh-body">
+    <div class="counter">
+      <div class="counter-l"><p class="c-t">Individuales</p><p class="c-s" id="shIndHint">1 = $15.000 · 2+ = $12.000 c/u</p></div>
+      <div class="stepper"><button data-s="ind" data-d="-1" aria-label="Quitar individual"><svg class="ic"><use href="#i-minus"/></svg></button><output id="shInd">0</output><button data-s="ind" data-d="1" aria-label="Sumar individual"><svg class="ic"><use href="#i-plus"/></svg></button></div>
     </div>
-    <div class="count">
-      <div class="count-l"><p class="count-t">Grupales</p><p class="count-s">$10.000 c/u · la paga esta persona</p></div>
-      <div class="stepper"><button data-s="grup" data-d="-1" aria-label="Quitar grupal">−</button><output id="shGrup">0</output><button data-s="grup" data-d="1" aria-label="Sumar grupal">+</button></div>
+    <div class="counter">
+      <div class="counter-l"><p class="c-t">Grupales</p><p class="c-s">$10.000 c/u · la paga esta persona</p></div>
+      <div class="stepper"><button data-s="grup" data-d="-1" aria-label="Quitar grupal"><svg class="ic"><use href="#i-minus"/></svg></button><output id="shGrup">0</output><button data-s="grup" data-d="1" aria-label="Sumar grupal"><svg class="ic"><use href="#i-plus"/></svg></button></div>
     </div>
-  </div>
 
-  <div class="sh-sec bill">
-    <div class="bill-total"><span>Total</span><b id="shTotal">$0</b></div>
-    <div class="bill-lines">
-      <p><span>Pagado</span><b id="shAbono">$0</b></p>
-      <p><span>Debe</span><b id="shSaldo">$0</b></p>
+    <div class="bill">
+      <div class="bill-main"><p class="b-k">Total</p><p class="b-v" id="shTotal">$0</p></div>
+      <div class="bill-side">
+        <p><span>Pagado</span><b id="shAbono">$0</b></p>
+        <p><span>Debe</span><b id="shSaldo">$0</b></p>
+      </div>
     </div>
-  </div>
 
-  <div class="sh-sec">
-    <div class="seg" role="group" aria-label="Estado de pago">
-      <button id="payNone">Sin pago</button>
-      <button id="payPart">Abono</button>
-      <button id="payAll">Pagó todo</button>
+    <div class="paybar" role="group" aria-label="Estado de pago">
+      <button id="payNone"><svg class="ic"><use href="#i-ban"/></svg><span>Sin pago</span></button>
+      <button id="payPart"><svg class="ic"><use href="#i-coins"/></svg><span>Abono</span></button>
+      <button id="payAll"><svg class="ic"><use href="#i-check"/></svg><span>Pagó todo</span></button>
     </div>
     <div class="abono hidden" id="abonoRow">
       <input id="abonoIn" type="tel" inputmode="numeric" placeholder="Valor del abono" aria-label="Valor del abono">
-      <button id="abonoOk" class="btn">Guardar</button>
+      <button id="abonoOk" class="btn dark">Guardar</button>
     </div>
     <div class="metodo" id="metodo" role="group" aria-label="Medio de pago">
-      <span>Medio</span>
       <button data-m="Efectivo">Efectivo</button>
       <button data-m="Transferencia">Transferencia</button>
     </div>
-  </div>
 
-  <div class="sh-sec delivery">
-    <p><span>Entrega</span><b id="shEntrega">—</b></p>
-    <label class="chk"><input type="checkbox" id="shEntregado">Entregadas</label>
-  </div>
+    <div class="meta-grid">
+      <div class="meta">
+        <p class="m-k">Entrega</p>
+        <p class="m-v" id="shEntrega">—</p>
+      </div>
+      <label class="meta toggle">
+        <span><span class="m-k">Estado</span><span class="m-v">Entregadas</span></span>
+        <input type="checkbox" id="shEntregado"><i class="sw" aria-hidden="true"></i>
+      </label>
+    </div>
 
-  <div class="sh-sec">
-    <label class="sh-label" for="shNota">Nota</label>
-    <input id="shNota" class="note" placeholder="Opcional">
-  </div>
+    <div class="note-wrap">
+      <p class="m-k">Nota</p>
+      <input id="shNota" class="note" placeholder="Opcional">
+    </div>
 
-  <button class="danger" id="shBorrar">Quitar persona</button>
+    <button class="danger" id="shBorrar">Quitar persona</button>
+  </div>
 </section>
 
 <div class="toast hidden" id="toast" role="status"></div>
