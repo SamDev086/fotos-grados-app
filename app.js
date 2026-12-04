@@ -37,6 +37,8 @@ const save = () => store.set(LS, JSON.stringify(st));
 const precioInd = n => n <= 0 ? 0 : n === 1 ? 15000 : n * 12000;
 const total = c => precioInd(c.fotos_ind) + c.fotos_grup * 10000;
 const saldo = c => Math.max(0, total(c) - (c.abono||0));
+const celD = c => (c.celular||'').replace(/\D/g,'');
+const celBad = c => { const n = celD(c).length; return n > 0 && n !== 10 && n !== 12; };
 const money = v => '$' + Math.round(v).toLocaleString('es-CO');
 const estado = c => { const t = total(c); if (!t) return c.celular ? 'contacto' : 'nada'; return saldo(c) === 0 ? 'pagado' : 'debe'; };
 
@@ -172,8 +174,9 @@ function render(){
       const s = estado(c), t = total(c), parts = [];
       if (!c.de_lista) parts.push('Externo');
       if (c.fotos_ind) parts.push(`${c.fotos_ind} ind`); if (c.fotos_grup) parts.push(`${c.fotos_grup} grup`);
+      if (t>0 && !c.celular) parts.push(`<span class="miss">Sin celular</span>`); else if (celBad(c)) parts.push(`<span class="miss">Cel incompleto</span>`);
       const has = t>0 || c.celular;
-      const subHtml = parts.length || c.celular ? `<div class="sub">${parts.map(x=>`<span>${x}</span>`).join('<i class="dot"></i>')}${c.celular?`${parts.length?'<i class="dot"></i>':''}<span class="ph">${fmtCel(c.celular)}</span>`:''}</div>`
+      const subHtml = parts.length || c.celular ? `<div class="sub">${parts.map(x=>x.startsWith('<')?x:`<span>${x}</span>`).join('<i class="dot"></i>')}${c.celular?`${parts.length?'<i class="dot"></i>':''}<span class="ph">${fmtCel(c.celular)}</span>`:''}</div>`
                     : `<div class="num">N° ${String(c.orden||0).padStart(2,'0')}</div>`;
       const amt = s==='debe' ? `<div class="amt"><b>${money(saldo(c))}</b><span class="pill">Debe</span></div>`
                 : s==='pagado' ? `<div class="amt"><b>${money(t)}</b><span class="pill">Pagado</span></div>`
@@ -199,8 +202,6 @@ const fmtCel = s => { const d=(s||'').replace(/\D/g,''); return d.length===10 ? 
 
 /* ---------- SHEET ---------- */
 let cur = null, sheetOpen = false;
-const celD = c => (c.celular||'').replace(/\D/g,'');
-const celBad = c => { const n = celD(c).length; return n > 0 && n !== 10 && n !== 12; };
 const tieneDatos = c => total(c) > 0 || !!c.celular || (c.abono||0) > 0 || !!(c.nota||'').trim();
 let closeArm = 0;
 function openSheet(ref, isNew){
@@ -232,17 +233,20 @@ function paintSheet(){
   $('#shEntrega').textContent = t ? fmtDate(entregaDate(c)) : '—';
   $('#shEntregado').checked = !!c.entregado;
   const cel = celD(c); const wa = $('#shWa');
-  wa.classList.toggle('dis', cel.length < 10 || celBad(c));
+  wa.classList.toggle('dis', cel.length < 10 || celBad(c) || t === 0);
   if (cel.length >= 10) wa.href = `https://wa.me/${cel.length===10?'57'+cel:cel}?text=${encodeURIComponent(waMsg(c))}`;
 }
 function waMsg(c){
   const nombre = primerNombre(c);
-  const items = []; if (c.fotos_ind) items.push(`${c.fotos_ind} foto${c.fotos_ind>1?'s':''} individual${c.fotos_ind>1?'es':''} (${money(precioInd(c.fotos_ind))})`);
-  if (c.fotos_grup) items.push(`${c.fotos_grup} foto${c.fotos_grup>1?'s':''} grupal${c.fotos_grup>1?'es':''} (${money(c.fotos_grup*10000)})`);
+  const items = []; if (c.fotos_ind) items.push(`${c.fotos_ind} foto${c.fotos_ind>1?'s':''} individual${c.fotos_ind>1?'es':''}: ${money(precioInd(c.fotos_ind))}`);
+  if (c.fotos_grup) items.push(`${c.fotos_grup} foto${c.fotos_grup>1?'s':''} grupal${c.fotos_grup>1?'es':''}: ${money(c.fotos_grup*10000)}`);
   const t = total(c), s = saldo(c);
   let m = `Hola ${nombre}, quedó registrado tu pedido de fotos (${ev().nombre}).`;
-  if (items.length) m += `\n\n${items.join('\n')}\nTotal: ${money(t)}`;
-  if (t) m += s ? (c.abono ? `\nAbonado: ${money(c.abono)}\nPendiente: ${money(s)}` : `\nPendiente por pagar: ${money(s)}`) : `\nPago: completo. ¡Gracias!`;
+  if (items.length) {
+    m += `\n\n${items.join('\n')}`;
+    if (items.length > 1) m += `\nTotal: ${money(t)}`;
+    m += !s ? `\nPago completo. ¡Gracias!` : c.abono ? `\nAbonado: ${money(c.abono)}\nPendiente: ${money(s)}` : `\nPendiente por pagar.`;
+  }
   if (t) m += `\n\nTus fotos estarán listas el ${fmtDate(entregaDate(c))}.`;
   if (s) m += ` Se entregan con el pago completo.`;
   return m;
@@ -267,6 +271,7 @@ function paintHint(){
   if (!cur.de_lista && !cur.nombre.trim()) { h.classList.add('warn'); t.textContent = 'Escribe el nombre para registrarla'; return; }
   if (celBad(cur)) { h.classList.add('warn'); t.textContent = n < 10 ? `Número incompleto · faltan ${10-n} dígito${10-n===1?'':'s'}` : 'Número con dígitos de más'; return; }
   $('#shCel').classList.remove('bad'); $('#shNombre').classList.remove('bad');
+  if (celD(cur).length && total(cur) === 0) { t.textContent = 'Agrega las fotos para poder enviar el WhatsApp'; return; }
   t.textContent = st.clientes[cur.id] && tieneDatos(cur) ? 'Guardado · se guarda solo mientras escribes' : 'Todo se guarda solo mientras escribes';
 }
 function flag(el, msg){
@@ -308,6 +313,7 @@ $('#shNombre').addEventListener('input', e => { if (!cur.de_lista) { cur.nombre 
 $('#shCel').addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g,'').slice(0,12); cur.celular = d; touchC(cur);
   const f = fmtCel(d); if (f !== e.target.value) e.target.value = f; closeArm = 0; paintSheet(); paintHint();
+  if ((d.length === 10 && d[0] !== '5') || d.length === 12) e.target.blur();
 });
 $('#shNota').addEventListener('input', e => { cur.nota = e.target.value; touchC(cur); });
 $$('.stepper button').forEach(b => b.addEventListener('click', () => {
@@ -315,7 +321,7 @@ $$('.stepper button').forEach(b => b.addEventListener('click', () => {
   const wasPaid = total(cur)>0 && saldo(cur)===0;
   cur[k] = Math.max(0, (cur[k]||0) + Number(b.dataset.d));
   if (cur.abono > total(cur)) cur.abono = total(cur);
-  touchC(cur); paintSheet();
+  touchC(cur); paintSheet(); paintHint();
   if (wasPaid && saldo(cur)>0) toast('Cambió el total: ahora debe ' + money(saldo(cur)));
   if (navigator.vibrate) navigator.vibrate(15);
 }));
@@ -328,13 +334,23 @@ $('#abonoOk').onclick = saveAbono;
 $('#abonoIn').addEventListener('keydown', e => { if (e.key==='Enter') saveAbono(); });
 $('#metodo').addEventListener('click', e => { const b=e.target.closest('button'); if (b) { cur.metodo=b.dataset.m; touchC(cur); paintSheet(); } });
 $('#shEntregado').onchange = e => { cur.entregado = e.target.checked; touchC(cur); };
-let delArm = 0;
-$('#shBorrar').onclick = () => {
-  if (Date.now() - delArm > 3000) { delArm = Date.now(); return toast('Toca otra vez para confirmar'); }
-  delArm = 0;
+function confirmar(t, sub, yes){
+  return new Promise(res => {
+    $('#dlgT').textContent = t; $('#dlgS').textContent = sub; $('#dlgYes').textContent = yes;
+    $('#dlg').classList.remove('hidden'); $('#dlgBg').classList.remove('hidden');
+    const done = v => { $('#dlg').classList.add('hidden'); $('#dlgBg').classList.add('hidden'); $('#dlgYes').onclick = $('#dlgNo').onclick = $('#dlgBg').onclick = null; res(v); };
+    $('#dlgYes').onclick = () => done(true); $('#dlgNo').onclick = () => done(false); $('#dlgBg').onclick = () => done(false);
+  });
+}
+$('#shBorrar').onclick = async () => {
+  const nm = cur.nombre.trim() || 'esta persona';
+  const ok = await confirmar(cur.de_lista ? '¿Borrar los datos?' : '¿Quitar a esta persona?',
+    cur.de_lista ? `Se borran el celular, las fotos y los pagos de ${nm}. El nombre sigue en la lista.` : `${nm} se quitará de la lista con todos sus datos.`,
+    cur.de_lista ? 'Borrar' : 'Quitar');
+  if (!ok || !cur) return;
   if (cur.de_lista) Object.assign(cur, { celular:'', fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null });
   else cur.eliminado = true;
-  touchC(cur); closeSheet(true); toast('Listo');
+  touchC(cur); closeSheet(true); toast('Datos borrados');
 };
 
 /* ---------- RESUMEN ---------- */

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -63,7 +63,7 @@
     <div class="info-top">
       <button class="ring dark" id="infoExit" aria-label="Salir"><svg class="ic" width="20" height="20"><use href="#i-back"/></svg></button>
       <span class="info-brand">Fotos de Grado</span>
-      <span class="ring dark ghost" aria-hidden="true"><svg class="ic" width="20" height="20"><use href="#i-cam"/></svg></span>
+      <span class="ring-spacer" aria-hidden="true"></span>
     </div>
 
     <div class="hero-card">
@@ -253,8 +253,15 @@
   </div>
 </section>
 
+<div class="dlg-bg hidden" id="dlgBg"></div>
+<div class="dlg hidden" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgT">
+  <p class="dlg-t" id="dlgT">¿Confirmar?</p>
+  <p class="dlg-s" id="dlgS"></p>
+  <div class="dlg-b"><button class="btn soft" id="dlgNo">Cancelar</button><button class="btn danger-btn" id="dlgYes">Borrar</button></div>
+</div>
+
 <div class="toast hidden" id="toast" role="status"></div>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
