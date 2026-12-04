@@ -26,7 +26,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() :
 
 function seedState(){ return { eventos:{}, clientes:{}, dirtyE:[], dirtyC:[], ev:null, pin:null }; }
 function blankCliente(o){
-  return Object.assign({ celular:'', quiere:false, fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, eliminado:false }, o);
+  return Object.assign({ celular:'', quiere:false, fotos_ind:0, fotos_grup:0, abono:0, metodo:null, nota:'', entregado:false, registrado_at:null, eliminado:false, wa_firma:null }, o);
 }
 let st;
 try { st = JSON.parse(store.get(LS)) || seedState(); } catch { st = seedState(); }
@@ -39,6 +39,9 @@ const total = c => precioInd(c.fotos_ind) + c.fotos_grup * 10000;
 const saldo = c => Math.max(0, total(c) - (c.abono||0));
 const celD = c => (c.celular||'').replace(/\D/g,'');
 const celBad = c => { const n = celD(c).length; return n > 0 && n !== 10 && n !== 12; };
+const celOk = c => { const n = celD(c).length; return n === 10 || n === 12; };
+const firma = c => `${celD(c)}|${c.fotos_ind}|${c.fotos_grup}|${c.abono||0}`;
+const waPend = c => total(c) > 0 && celOk(c) && c.wa_firma !== firma(c);
 const money = v => '$' + Math.round(v).toLocaleString('es-CO');
 const estado = c => { const t = total(c); if (!t) return c.celular ? 'contacto' : 'nada'; return saldo(c) === 0 ? 'pagado' : 'debe'; };
 
@@ -149,17 +152,27 @@ $('#infoExit').onclick = () => showScreen('lock');
 $('#btnShowInfo').onclick = showInfo;
 
 /* ---------- LIST ---------- */
-let filtro = 'todos', q = '';
+let filtro = 'todos', q = '', verTotal = false, nomPrimero = store.get('fg_nf') === '1';
+function partes(c){
+  const w = c.nombre.trim().split(/\s+/); if (w.length < 3) return null;
+  let i = 0; const skip = () => { if (/^(de|del)$/i.test(w[i])) { i++; if (/^(la|los|las)$/i.test(w[i])) i++; } i++; };
+  skip(); skip(); if (i >= w.length) return null;
+  return [w.slice(0,i).join(' '), w.slice(i).join(' ')];
+}
+const dispName = c => { if (!nomPrimero || !c.de_lista) return c.nombre; const p = partes(c); return p ? `${p[1]} ${p[0]}` : c.nombre; };
 const clientesEv = () => Object.values(st.clientes).filter(c => c.evento_id === st.ev && !c.eliminado)
   .sort((a,b) => (a.de_lista===b.de_lista ? 0 : a.de_lista ? -1 : 1) || (a.orden||1e9)-(b.orden||1e9) || a.nombre.localeCompare(b.nombre));
-function passF(c,f){ const s = estado(c); return f==='todos' || (f==='fotos' && total(c)>0) || (f==='debe' && s==='debe') || (f==='pagado' && s==='pagado'); }
+function passF(c,f){ const s = estado(c); return f==='todos' || (f==='fotos' && total(c)>0) || (f==='debe' && s==='debe') || (f==='pagado' && s==='pagado') || (f==='wa' && waPend(c)); }
 function render(){
   const e = ev(); $('#evName').textContent = e.nombre;
   const all = clientesEv();
   const conP = all.filter(c=>total(c)>0).sort((a,b)=>(b.registrado_at||'').localeCompare(a.registrado_at||''));
   $('#stack').innerHTML = conP.length ? conP.slice(0,4).map(c=>avatar(c)).join('') + (conP.length>4?`<span class="more">+${conP.length-4}</span>`:'')
     : `<span class="empty-st">Aún sin pedidos</span>`;
-  $('#topTotal').textContent = money(conP.reduce((a,c)=>a+total(c),0));
+  const tot = money(conP.reduce((a,c)=>a+total(c),0)), tt = $('#topTotal');
+  tt.textContent = verTotal ? tot : '$ ••••••'; tt.classList.toggle('masked', !verTotal);
+  $('#btnEye use').setAttribute('href', verTotal ? '#i-eyeoff' : '#i-eye'); $('#btnEye').setAttribute('aria-label', verTotal ? 'Ocultar valor' : 'Mostrar valor');
+  const nWa = all.filter(waPend).length; $('#chips [data-f="wa"]').classList.toggle('hidden', !nWa && filtro !== 'wa');
   $('#topSub').textContent = `${conP.length} pedido${conP.length===1?'':'s'} · ${all.length} personas`;
   $$('#chips button').forEach(b => { b.classList.toggle('on', b.dataset.f===filtro); b.querySelector('b').textContent = all.filter(c=>passF(c,b.dataset.f)).length; });
   const qq = norm(q).trim().split(/\s+/).filter(Boolean);
@@ -181,7 +194,7 @@ function render(){
       const amt = s==='debe' ? `<div class="amt"><b>${money(saldo(c))}</b><span class="pill">Debe</span></div>`
                 : s==='pagado' ? `<div class="amt"><b>${money(t)}</b><span class="pill">Pagado</span></div>`
                 : `<span class="go"><svg class="ic"><use href="#i-chev"/></svg></span>`;
-      return `<li class="item ${s}${has?' has':''}${t>0?' ord':''}" data-id="${c.id}">${avatar(c, !has)}<div class="m"><div class="nm">${esc(c.nombre)}</div>${subHtml}</div>${amt}</li>`;
+      return `<li class="item ${s}${has?' has':''}${t>0?' ord':''}" data-id="${c.id}">${avatar(c, !has)}<div class="m"><div class="nm"><span class="t">${esc(dispName(c))}</span>${waPend(c)?'<span class="wa-pend" title="WhatsApp sin enviar"><svg class="ic"><use href="#i-wa"/></svg></span>':''}</div>${subHtml}</div>${amt}</li>`;
     }).join('');
   }
   setSync();
@@ -190,7 +203,16 @@ function render(){
 $('#list').addEventListener('click', e => { const li = e.target.closest('.item'); if (li) openSheet(li.dataset.id); });
 $('#q').addEventListener('input', e => { q = e.target.value; $('#qClear').classList.toggle('hidden', !q); render(); });
 $('#qClear').onclick = () => { q=''; $('#q').value=''; $('#qClear').classList.add('hidden'); render(); $('#q').focus(); };
-$('#chips').addEventListener('click', e => { const b=e.target.closest('button'); if (b) { filtro=b.dataset.f; render(); } });
+let lpT = null, lpFired = false;
+$('#chips').addEventListener('click', e => { const b=e.target.closest('button'); if (!b) return; if (lpFired) { lpFired = false; return; } filtro=b.dataset.f; render(); });
+const todosBtn = $('#chips [data-f="todos"]');
+todosBtn.addEventListener('pointerdown', () => { lpFired = false; clearTimeout(lpT); lpT = setTimeout(() => {
+  lpFired = true; nomPrimero = !nomPrimero; store.set('fg_nf', nomPrimero ? '1' : '0');
+  if (navigator.vibrate) navigator.vibrate(30); render(); toast(nomPrimero ? 'Nombres primero' : 'Apellidos primero');
+}, 550); });
+['pointerup','pointerleave','pointercancel'].forEach(ev => todosBtn.addEventListener(ev, () => clearTimeout(lpT)));
+todosBtn.addEventListener('contextmenu', e => e.preventDefault());
+$('#btnEye').onclick = () => { verTotal = !verTotal; render(); };
 $('#fab').onclick = () => addPersona('');
 function addPersona(nombre){
   if (!st.ev) return toast('Espera a que cargue la lista');
@@ -209,7 +231,7 @@ function openSheet(ref, isNew){
   $('#shCel').classList.remove('bad'); $('#shNombre').classList.remove('bad');
   $('#sheet').classList.remove('hidden'); $('#sheetBg').classList.remove('hidden');
   $('#sheet').scrollTop = 0;
-  const n = $('#shNombre'); n.value = cur.nombre; n.readOnly = cur.de_lista;
+  const n = $('#shNombre'); n.value = dispName(cur); n.readOnly = cur.de_lista;
   paintAvatar();
   $('#shCel').value = fmtCel(cur.celular);
   $('#shNota').value = cur.nota || '';
@@ -272,6 +294,8 @@ function paintHint(){
   if (celBad(cur)) { h.classList.add('warn'); t.textContent = n < 10 ? `Número incompleto · faltan ${10-n} dígito${10-n===1?'':'s'}` : 'Número con dígitos de más'; return; }
   $('#shCel').classList.remove('bad'); $('#shNombre').classList.remove('bad');
   if (celD(cur).length && total(cur) === 0) { t.textContent = 'Agrega las fotos para poder enviar el WhatsApp'; return; }
+  if (waPend(cur) && cur.wa_firma) { h.classList.add('warn'); t.textContent = 'Cambió el pedido · envíale el WhatsApp actualizado'; return; }
+  if (waPend(cur)) { t.textContent = 'Guardado · falta enviarle el WhatsApp'; return; }
   t.textContent = st.clientes[cur.id] && tieneDatos(cur) ? 'Guardado · se guarda solo mientras escribes' : 'Todo se guarda solo mientras escribes';
 }
 function flag(el, msg){
@@ -294,7 +318,7 @@ function closeSheet(force){
   }
   let msg = null;
   if (!cur.de_lista && !cur.nombre.trim()) { if (!isDraft) { cur.eliminado = true; touchC(cur); } }
-  else if (!isDraft && tieneDatos(cur)) msg = 'Guardado · ' + primerNombre(cur);
+  else if (!isDraft && tieneDatos(cur)) msg = waPend(cur) ? `Guardado · falta enviarle el WhatsApp a ${primerNombre(cur)}` : 'Guardado · ' + primerNombre(cur);
   sheetOpen = false; $('#sheet').classList.add('hidden'); $('#sheetBg').classList.add('hidden');
   if (document.activeElement) document.activeElement.blur();
   cur = null; closeArm = 0; render();
@@ -307,7 +331,7 @@ $('#shWa').addEventListener('click', e => {
   if ($('#shWa').classList.contains('dis')) { e.preventDefault(); return; }
   if (!cur.de_lista && !cur.nombre.trim()) { e.preventDefault(); flag($('#shNombre'), 'Falta el nombre'); return; }
   const nm = primerNombre(cur);
-  touchC(cur); closeSheet(true); toast('Guardado · WhatsApp abierto para ' + nm);
+  cur.wa_firma = firma(cur); touchC(cur); closeSheet(true); toast('Guardado · WhatsApp abierto para ' + nm);
 });
 $('#shNombre').addEventListener('input', e => { if (!cur.de_lista) { cur.nombre = e.target.value; touchC(cur); paintAvatar(); paintHint(); paintSheet(); } });
 $('#shCel').addEventListener('input', e => {
@@ -379,7 +403,7 @@ function renderResumen(){
       ['Fotos individuales', ind], ['Fotos grupales', grp],
     ].map(([k,v]) => `<div class="kpi"><p class="k">${k}</p><p class="v">${v}</p></div>`).join('')}</div>`;
   const deb = con.filter(c=>saldo(c)>0);
-  $('#deudores').innerHTML = deb.length ? deb.map(c=>`<li data-id="${c.id}">${avatar(c)}<span class="n">${esc(c.nombre)}</span><b>${money(saldo(c))}</b></li>`).join('') : '<li class="none">Nadie debe por ahora</li>';
+  $('#deudores').innerHTML = deb.length ? deb.map(c=>`<li data-id="${c.id}">${avatar(c)}<span class="n">${esc(dispName(c))}</span><b>${money(saldo(c))}</b></li>`).join('') : '<li class="none">Nadie debe por ahora</li>';
   $('#debCount').textContent = deb.length ? `${deb.length} persona${deb.length>1?'s':''}` : '';
   const e = ev();
   $('#cfgNombre').value = e.nombre; $('#cfgFecha').value = e.fecha; $('#cfgDias').value = e.dias_entrega; $('#cfgPago').value = e.info_pago||'';
@@ -399,7 +423,18 @@ $('#btnNuevo').onclick = () => {
   lines.forEach((n,i) => { const c = blankCliente({ id:uid(), evento_id:id, orden:i+1, nombre:titleCase(n), de_lista:true, updated_at:now() }); st.clientes[c.id]=c; st.dirtyC.push(c.id); });
   st.ev = id; save(); scheduleSync(); $('#nvNombre').value=''; $('#nvLista').value=''; render(); toast(`Evento creado con ${lines.length} nombres`);
 };
-$('#btnReset').onclick = () => { $('#dlgReset').classList.remove('hidden'); $('#dlgBg').classList.remove('hidden'); $('#dlgBg').onclick = closeReset; };
+function pedirPin(){
+  return new Promise(res => {
+    const d = $('#dlgPin'), i = $('#pnIn'); i.value = ''; i.classList.remove('bad');
+    d.classList.remove('hidden'); $('#dlgBg').classList.remove('hidden'); i.focus();
+    const done = v => { d.classList.add('hidden'); $('#dlgBg').classList.add('hidden'); i.blur(); i.oninput = $('#pnNo').onclick = $('#dlgBg').onclick = null; res(v); };
+    $('#pnNo').onclick = () => done(false); $('#dlgBg').onclick = () => done(false);
+    i.oninput = () => { i.value = i.value.replace(/\D/g,'').slice(0,4); if (i.value.length < 4) return;
+      if (i.value === st.pin) done(true);
+      else { i.classList.add('bad','shake'); if (navigator.vibrate) navigator.vibrate(120); setTimeout(()=>{ i.classList.remove('shake'); i.value=''; }, 380); } };
+  });
+}
+$('#btnReset').onclick = async () => { if (!(await pedirPin())) return; $('#dlgReset').classList.remove('hidden'); $('#dlgBg').classList.remove('hidden'); $('#dlgBg').onclick = closeReset; };
 const closeReset = () => { $('#dlgReset').classList.add('hidden'); $('#dlgBg').classList.add('hidden'); $('#dlgBg').onclick = null; };
 $('#rsNo').onclick = closeReset;
 $('#dlgReset').addEventListener('click', async e => {
@@ -411,7 +446,7 @@ $('#dlgReset').addEventListener('click', async e => {
     todo ? 'Borrar todo' : 'Borrar pedidos');
   if (!ok) return;
   for (const c of all) {
-    Object.assign(c, { fotos_ind:0, fotos_grup:0, abono:0, metodo:null, entregado:false, registrado_at:null });
+    Object.assign(c, { fotos_ind:0, fotos_grup:0, abono:0, metodo:null, entregado:false, registrado_at:null, wa_firma:null });
     if (todo) { c.celular = ''; c.nota = ''; if (!c.de_lista) c.eliminado = true; }
     touchC(c);
   }

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -36,6 +36,8 @@
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></symbol>
     <symbol id="i-del" viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12z"/><path d="m16 10-4 4m0-4 4 4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.6c.46-.07.93-.1 1.4-.1 6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.4 6.5A16.6 16.6 0 0 0 2.5 12s3.5 6.5 9.5 6.5c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4.2 4.2"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   </defs>
 </svg>
@@ -102,7 +104,7 @@
     <div class="top-meta">
       <div class="stack" id="stack"></div>
       <div class="top-money">
-        <p class="tm-v" id="topTotal">$0</p>
+        <p class="tm-v"><button class="eye" id="btnEye" aria-label="Mostrar valor"><svg class="ic" width="20" height="20"><use href="#i-eye"/></svg></button><span id="topTotal">$0</span></p>
         <p class="tm-k" id="topSub">0 pedidos</p>
       </div>
     </div>
@@ -123,6 +125,7 @@
       <button data-f="fotos">Con fotos <b></b></button>
       <button data-f="debe">Deben <b></b></button>
       <button data-f="pagado">Pagados <b></b></button>
+      <button data-f="wa" class="hidden">Sin WhatsApp <b></b></button>
     </div>
     <ul class="list" id="list"></ul>
   </main>
@@ -266,6 +269,13 @@
   <div class="dlg-b"><button class="btn soft" id="dlgNo">Cancelar</button><button class="btn danger-btn" id="dlgYes">Borrar</button></div>
 </div>
 
+<div class="dlg hidden" id="dlgPin" role="dialog" aria-modal="true" aria-labelledby="pnT">
+  <p class="dlg-t" id="pnT">Escribe el PIN</p>
+  <p class="dlg-s">Para reiniciar los datos</p>
+  <input id="pnIn" class="pin-in" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN">
+  <div class="dlg-b"><button class="btn soft" id="pnNo">Cancelar</button></div>
+</div>
+
 <div class="dlg hidden" id="dlgReset" role="dialog" aria-modal="true" aria-labelledby="rsT">
   <p class="dlg-t" id="rsT">¿Qué quieres reiniciar?</p>
   <div class="rs-opts">
@@ -277,6 +287,6 @@
 
 <div class="toast hidden" id="toast" role="status"></div>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
