@@ -159,15 +159,19 @@ function render(){
   const ul = $('#list');
   if (!st.ev) { ul.innerHTML = `<li class="empty">${lastErr ? 'Sin conexión. Conéctate a internet una vez para descargar la lista.' : 'Descargando la lista…'}</li>`; setSync(); return; }
   if (!rows.length) {
-    ul.innerHTML = `<li class="empty">${q ? `No hay nadie con “${esc(q)}”.<br><button class="btn" id="addFromQ">Agregar “${esc(q)}”</button>` : 'Nadie en este filtro.'}</li>`;
+    ul.innerHTML = `<li class="empty">${q ? `No hay nadie con “${esc(q)}”<br><button class="btn" id="addFromQ">Agregar “${esc(q)}”</button>` : 'Nadie en este filtro'}</li>`;
     const a = $('#addFromQ'); if (a) a.onclick = () => addPersona(q);
   } else {
     ul.innerHTML = rows.map(c => {
       const s = estado(c), t = total(c), parts = [];
       if (c.fotos_ind) parts.push(`${c.fotos_ind} ind`); if (c.fotos_grup) parts.push(`${c.fotos_grup} grup`);
-      if (t) parts.push(money(t)); if (c.celular) parts.push(fmtCel(c.celular));
-      const tag = s==='debe' ? `<span class="tag debe">Debe ${money(saldo(c))}</span>` : s==='pagado' ? `<span class="tag pagado">Pagado</span>` : !c.de_lista ? `<span class="tag ext">Externo</span>` : '';
-      return `<li class="item ${s}" data-id="${c.id}"><span class="n">${c.de_lista ? c.orden : '+'}</span><div class="m"><div class="nm">${esc(c.nombre)}</div>${parts.length?`<div class="sub">${parts.join(' · ')}</div>`:''}</div>${tag}</li>`;
+      if (c.celular) parts.push(fmtCel(c.celular));
+      if (!c.de_lista) parts.unshift('Externo');
+      const amt = s==='debe' ? `<div class="amt"><b>${money(saldo(c))}</b><small>debe</small></div>`
+                : s==='pagado' ? `<div class="amt"><b>${money(t)}</b><small>pagado</small></div>` : '<span></span>';
+      const has = t>0 || c.celular ? ' has' : '';
+      const n = c.de_lista ? String(c.orden).padStart(2,'0') : '+';
+      return `<li class="item ${s}${has}" data-id="${c.id}"><span class="n">${n}</span><div class="m"><div class="nm">${esc(c.nombre)}</div>${parts.length?`<div class="sub">${parts.join(' · ')}</div>`:''}</div>${amt}</li>`;
     }).join('');
   }
   setSync();
@@ -286,13 +290,18 @@ function renderResumen(){
   const all = clientesEv(), con = all.filter(c=>total(c)>0);
   const T = con.reduce((a,c)=>a+total(c),0), P = con.reduce((a,c)=>a+Math.min(c.abono||0,total(c)),0);
   const ind = con.reduce((a,c)=>a+c.fotos_ind,0), grp = con.reduce((a,c)=>a+c.fotos_grup,0);
-  $('#kpis').innerHTML = [
-    ['Total esperado', money(T), 'big'], ['Cobrado', money(P)], ['Pendiente', money(T-P)],
-    ['Clientes', con.length], ['Con contacto', all.filter(c=>c.celular).length],
-    ['Fotos individuales', ind], ['Fotos grupales', grp],
-  ].map(([k,v,cl]) => `<div class="kpi ${cl||''}"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  const pct = T ? Math.round(P / T * 100) : 0;
+  $('#kpis').innerHTML = `
+    <p class="hero-k">Total esperado</p>
+    <p class="hero-v">${money(T)}</p>
+    <div class="progress" role="img" aria-label="Cobrado ${pct}%"><i style="width:${pct}%"></i></div>
+    <div class="split"><span class="ok">Cobrado <b>${money(P)}</b></span><span class="wn">Pendiente <b>${money(T-P)}</b></span></div>
+    <dl class="stats">${[
+      ['Clientes', con.length], ['Con contacto', all.filter(c=>c.celular).length],
+      ['Individuales', ind], ['Grupales', grp],
+    ].map(([k,v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
   const deb = con.filter(c=>saldo(c)>0);
-  $('#deudores').innerHTML = deb.length ? deb.map(c=>`<li data-id="${c.id}"><span>${esc(c.nombre)}</span><b>${money(saldo(c))}</b></li>`).join('') : '<li class="none">Nadie debe por ahora.</li>';
+  $('#deudores').innerHTML = deb.length ? deb.map(c=>`<li data-id="${c.id}"><span>${esc(c.nombre)}</span><b>${money(saldo(c))}</b></li>`).join('') : '<li class="none">Nadie debe por ahora</li>';
   const e = ev();
   $('#cfgNombre').value = e.nombre; $('#cfgFecha').value = e.fecha; $('#cfgDias').value = e.dias_entrega; $('#cfgPago').value = e.info_pago||'';
   $('#cfgEvento').innerHTML = Object.values(st.eventos).filter(x=>!x.eliminado).sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(x=>`<option value="${x.id}" ${x.id===st.ev?'selected':''}>${esc(x.nombre)}</option>`).join('');
