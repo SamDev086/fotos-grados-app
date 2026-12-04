@@ -622,6 +622,26 @@ $('#exYes').onclick = () => {
 };
 $('#exOff').onclick = () => { const c = exC; c.express_dias = null; c.recargo = 0; if (c.abono > total(c)) c.abono = total(c); touchC(c); closeExp(); if (edOpen) paintEd(); renderEdit(); toast('Exprés quitado'); };
 
+/* ---------- temas (oculto: mantener presionado "Lista") ---------- */
+const TEMAS = [
+  ['atardecer','Atardecer','Coral cálido · el original','linear-gradient(135deg,#ffb672,#ff7d55,#f2557c)'],
+  ['champana','Champaña','Dorado sobrio','linear-gradient(135deg,#e9c987,#c49a4a,#8c6428)'],
+  ['esmeralda','Esmeralda','Verde profundo','linear-gradient(135deg,#5fd9a8,#14a37a,#06715a)'],
+  ['cobalto','Cobalto','Azul nítido','linear-gradient(135deg,#7fb2ff,#3a76f0,#1f47c2)'],
+  ['rubi','Rubí','Rojo vino','linear-gradient(135deg,#f58aa0,#d6345c,#93173d)'],
+];
+const temaAct = () => store.get('fg_theme') || 'atardecer';
+function setTema(id){ if (id === 'atardecer') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = id; store.set('fg_theme', id); paintTemas(); }
+function paintTemas(){
+  const t = temaAct();
+  $('#thList').innerHTML = TEMAS.map(([id,n,d,g]) => `<button class="th-opt${id===t?' on':''}" data-th="${id}"><span class="th-sw" style="background:${g}"></span><b>${n}<small>${d}</small></b><span class="th-ok"><svg class="ic"><use href="#i-check"/></svg></span></button>`).join('');
+}
+function openTemas(){ paintTemas(); $('#dlgTheme').classList.remove('hidden'); $('#dlgBg').classList.remove('hidden'); $('#dlgBg').onclick = closeTemas; }
+function closeTemas(){ $('#dlgTheme').classList.add('hidden'); $('#dlgBg').classList.add('hidden'); $('#dlgBg').onclick = null; }
+$('#thList').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (b) { setTema(b.dataset.th); if (navigator.vibrate) navigator.vibrate(10); } });
+$('#thClose').onclick = closeTemas;
+longPress($('.dock button[data-t="Lista"]'), null, openTemas, 600);
+
 /* ---------- BOOT ---------- */
 if (sess.get('ok') && st.pin) { openApp(); sync(); } else showScreen('lock');
 })();

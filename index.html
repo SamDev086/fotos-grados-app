@@ -11,7 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
+<script>try{var t=localStorage.getItem("fg_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -330,6 +331,13 @@
   <button class="ex-off hidden" id="exOff">Quitar exprés</button>
 </div>
 
+<div class="dlg hidden" id="dlgTheme" role="dialog" aria-modal="true" aria-labelledby="thT">
+  <p class="dlg-t" id="thT">Color de énfasis</p>
+  <p class="dlg-s">Solo cambia el color de acento. Todo lo demás queda igual.</p>
+  <div class="th-list" id="thList"></div>
+  <div class="dlg-b"><button class="btn soft" id="thClose">Listo</button></div>
+</div>
+
 <div class="dlg-bg hidden" id="dlgBg"></div>
 <div class="dlg hidden" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgT">
   <p class="dlg-t" id="dlgT">¿Confirmar?</p>
@@ -355,6 +363,6 @@
 
 <div class="toast hidden" id="toast" role="status"></div>
 
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
