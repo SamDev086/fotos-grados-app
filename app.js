@@ -630,6 +630,7 @@ const TEMAS = [
   ['salvia','Salvia','Verde grisáceo','linear-gradient(135deg,#aebba6,#7f9278,#5b6d55)'],
   ['arena','Arena','Bronce suave','linear-gradient(135deg,#cdb9a1,#a48b6f,#7a6450)'],
   ['vino','Vino','Borgoña apagado','linear-gradient(135deg,#b9939a,#8a5c66,#653f48)'],
+  ['vinotinto','Vinotinto','Rojo vino intenso','linear-gradient(135deg,#c4505f,#9c2236,#6f1424)'],
 ];
 const temaAct = () => { const t = store.get('fg_theme'); return TEMAS.some(x=>x[0]===t) ? t : 'atardecer'; };
 function setTema(id){ if (id === 'atardecer') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = id; store.set('fg_theme', id); paintTemas(); }

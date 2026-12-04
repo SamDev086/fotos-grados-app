@@ -393,6 +393,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 a.btn{text-decoration:none}
 
 /* temas de énfasis */
+html[data-theme="vinotinto"]{--grad:linear-gradient(135deg,#c4505f 0%,#9c2236 52%,#6f1424 100%);--grad-soft:linear-gradient(135deg,rgba(156,34,54,.14),rgba(156,34,54,.2));--accent:#9c2236;--accent-ink:#7a1829;--acc-rgb:156,34,54;--accent-2:#b03246}
 html[data-theme="grafito"]{--grad:linear-gradient(135deg,#9aa0a8 0%,#6b717b 52%,#464a52 100%);--grad-soft:linear-gradient(135deg,rgba(95,101,110,.14),rgba(95,101,110,.2));--accent:#5f656e;--accent-ink:#464a52;--acc-rgb:95,101,110;--accent-2:#6b717b}
 html[data-theme="acero"]{--grad:linear-gradient(135deg,#a3b4c6 0%,#6e849c 52%,#4b5f76 100%);--grad-soft:linear-gradient(135deg,rgba(98,120,143,.14),rgba(98,120,143,.2));--accent:#62788f;--accent-ink:#4b5f76;--acc-rgb:98,120,143;--accent-2:#6e849c}
 html[data-theme="salvia"]{--grad:linear-gradient(135deg,#aebba6 0%,#7f9278 52%,#5b6d55 100%);--grad-soft:linear-gradient(135deg,rgba(113,133,106,.14),rgba(113,133,106,.2));--accent:#71856a;--accent-ink:#5b6d55;--acc-rgb:113,133,106;--accent-2:#7f9278}
