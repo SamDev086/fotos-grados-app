@@ -57,7 +57,7 @@ const norm = s => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 function touchC(c){
   if (!st.clientes[c.id]) { if (!c.nombre.trim()) return; st.clientes[c.id] = c; }
   c.quiere = total(c) > 0 || !!c.celular;
-  if (c.quiere && !c.registrado_at) c.registrado_at = now();
+  if (total(c) > 0 && !c.registrado_at) c.registrado_at = now();
   c.updated_at = now();
   if (!st.dirtyC.includes(c.id)) st.dirtyC.push(c.id);
   save(); scheduleSync();
@@ -217,7 +217,7 @@ function openSheet(ref, isNew){
   $('#shBorrar').textContent = cur.de_lista ? 'Borrar datos de esta persona' : 'Quitar persona';
   paintSheet();
   paintHint();
-  setTimeout(() => { if (isNew && !cur.nombre) n.focus(); else if (!isNew && !tieneDatos(cur)) $('#shCel').focus(); }, 60);
+  if (isNew && !cur.nombre) n.focus(); else if (!isNew && !tieneDatos(cur)) $('#shCel').focus();
 }
 function paintSheet(){
   const c = cur, t = total(c), s = saldo(c);
@@ -399,6 +399,24 @@ $('#btnNuevo').onclick = () => {
   lines.forEach((n,i) => { const c = blankCliente({ id:uid(), evento_id:id, orden:i+1, nombre:titleCase(n), de_lista:true, updated_at:now() }); st.clientes[c.id]=c; st.dirtyC.push(c.id); });
   st.ev = id; save(); scheduleSync(); $('#nvNombre').value=''; $('#nvLista').value=''; render(); toast(`Evento creado con ${lines.length} nombres`);
 };
+$('#btnReset').onclick = () => { $('#dlgReset').classList.remove('hidden'); $('#dlgBg').classList.remove('hidden'); $('#dlgBg').onclick = closeReset; };
+const closeReset = () => { $('#dlgReset').classList.add('hidden'); $('#dlgBg').classList.add('hidden'); $('#dlgBg').onclick = null; };
+$('#rsNo').onclick = closeReset;
+$('#dlgReset').addEventListener('click', async e => {
+  const b = e.target.closest('.rs-opt'); if (!b) return;
+  const todo = b.dataset.r === 'todo'; closeReset();
+  const all = clientesEv();
+  const ok = await confirmar(todo ? '¿Borrar todo?' : '¿Borrar los pedidos?',
+    todo ? `Se borran celulares, fotos y pagos de ${all.length} personas. Esto no se puede deshacer.` : 'Se borran fotos, pagos y entregas de todos. Los celulares se conservan. Esto no se puede deshacer.',
+    todo ? 'Borrar todo' : 'Borrar pedidos');
+  if (!ok) return;
+  for (const c of all) {
+    Object.assign(c, { fotos_ind:0, fotos_grup:0, abono:0, metodo:null, entregado:false, registrado_at:null });
+    if (todo) { c.celular = ''; c.nota = ''; if (!c.de_lista) c.eliminado = true; }
+    touchC(c);
+  }
+  render(); toast(todo ? 'Listo: solo quedó la lista de nombres' : 'Listo: pedidos en cero');
+});
 const titleCase = s => s.toLowerCase().split(/\s+/).map((w,i)=>(i>0&&['de','la','del','los'].includes(w))?w:w[0].toUpperCase()+w.slice(1)).join(' ');
 function tabla(){
   const rows = [['N°','Nombre','Celular','Fotos ind','Fotos grup','Total','Pagado','Debe','Método','Entrega','Entregadas','Nota']];

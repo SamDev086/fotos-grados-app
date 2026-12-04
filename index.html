@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -167,6 +167,12 @@
         <div class="actions"><button class="btn dark" id="btnNuevo"><svg class="ic" width="20" height="20"><use href="#i-plus"/></svg>Crear evento</button></div>
       </section>
 
+      <section class="panel">
+        <div class="panel-h"><h2>Reiniciar datos</h2></div>
+        <p class="panel-p">Para dejar la lista limpia antes del evento. Los nombres de la lista se conservan.</p>
+        <div class="actions"><button class="btn soft reset-btn" id="btnReset"><svg class="ic" width="20" height="20"><use href="#i-sync"/></svg>Reiniciar…</button></div>
+      </section>
+
       <div class="foot-actions">
         <button class="pill-btn" id="btnSync"><svg class="ic" width="20" height="20"><use href="#i-sync"/></svg>Sincronizar</button>
         <button class="pill-btn" id="btnLock"><svg class="ic" width="20" height="20"><use href="#i-lock"/></svg>Bloquear</button>
@@ -260,8 +266,17 @@
   <div class="dlg-b"><button class="btn soft" id="dlgNo">Cancelar</button><button class="btn danger-btn" id="dlgYes">Borrar</button></div>
 </div>
 
+<div class="dlg hidden" id="dlgReset" role="dialog" aria-modal="true" aria-labelledby="rsT">
+  <p class="dlg-t" id="rsT">¿Qué quieres reiniciar?</p>
+  <div class="rs-opts">
+    <button class="rs-opt" data-r="pedidos"><b>Solo los pedidos</b><span>Borra fotos, pagos y entregas. Conserva los celulares.</span></button>
+    <button class="rs-opt" data-r="todo"><b>Todo</b><span>Borra celulares, fotos, pagos y notas, y quita las personas agregadas. Queda solo la lista de nombres.</span></button>
+  </div>
+  <div class="dlg-b"><button class="btn soft" id="rsNo">Cancelar</button></div>
+</div>
+
 <div class="toast hidden" id="toast" role="status"></div>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

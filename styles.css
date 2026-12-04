@@ -323,3 +323,12 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .dlg-b{display:flex;gap:10px;margin-top:20px}
 .dlg-b .btn{flex:1;justify-content:center;height:50px}
 .danger-btn{background:#e5484d;color:#fff;box-shadow:0 8px 20px rgba(229,72,77,.3)}
+
+.panel-p{margin:-4px 0 14px;font-size:13.5px;color:var(--t2);line-height:1.45}
+.reset-btn{color:#d93d42}
+.rs-opts{display:grid;gap:10px;margin-top:16px;text-align:left}
+.rs-opt{display:grid;gap:4px;padding:14px 16px;border-radius:20px;background:#fff;box-shadow:var(--sh-1),inset 0 0 0 1px var(--line);transition:transform .12s var(--ease)}
+.rs-opt:active{transform:scale(.98)}
+.rs-opt b{font-size:15px;font-weight:600;color:var(--t1)}
+.rs-opt span{font-size:13px;color:var(--t2);line-height:1.4}
+.rs-opt[data-r="todo"] b{color:#d93d42}
